@@ -7,7 +7,7 @@ export const MAX_STARS = 5;
 // Until the /api/ratings endpoints are merged, ratings are saved in this
 // browser only, so the whole flow still works. Once the backend is ready,
 // put NEXT_PUBLIC_MOCK_RATINGS=false in .env.local to use the real API.
-const USE_MOCK = process.env.NEXT_PUBLIC_MOCK_RATINGS !== "false";
+export const USE_MOCK = process.env.NEXT_PUBLIC_MOCK_RATINGS !== "false";
 const MOCK_KEY = "ftr-mock-ratings";
 
 function readMock(): Rating[] {

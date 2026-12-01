@@ -7,7 +7,6 @@ const items = [
   { label: "home", href: "/home", icon: "house", size: 21 },
   { label: "search", href: "/discover", icon: "search", size: 21 },
   { label: "rate", href: "/rate", icon: "circle-plus", size: 26 },
-  { label: "diary", href: "/diary", icon: "book-open", size: 21 },
   { label: "you", href: "/profile", icon: "user-round", size: 21 },
 ];
 

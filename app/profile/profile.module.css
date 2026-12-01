@@ -62,12 +62,12 @@
   color: rgba(255, 255, 255, 0.4);
 }
 
-/* frosted glass panel with the four numbers */
+/* frosted glass panel with the three numbers */
 .stats {
   margin-top: 28px;
   padding: 16px 8px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   border-radius: 20px;
   border: 1px solid var(--glass-border);
   background: var(--glass-fill);

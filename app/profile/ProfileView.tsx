@@ -27,10 +27,9 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
   // albums the user wrote about, best rated first
   const reviews = sorted.filter((r) => r.review);
 
-  // Followers, following and diary entries don't exist yet, so they show 0.
+  // Followers and following don't exist yet, so they show 0.
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "diary entries", value: 0 },
     { label: "followers", value: 0 },
     { label: "following", value: 0 },
   ];
