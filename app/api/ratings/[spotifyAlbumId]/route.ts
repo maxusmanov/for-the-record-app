@@ -115,7 +115,11 @@ export async function POST(
     );
   }
 
-  const payload = {
+  // Optional genres, like ["Pop", "Hip-Hop/Rap"]. Only saved when sent, so
+  // changing the stars later without genres doesn't erase them.
+  const genres = cleanGenres(body?.genres);
+
+  const base = {
     user_id: user.id,
     spotify_album_id: spotifyAlbumId,
     rating,
@@ -124,15 +128,25 @@ export async function POST(
     artist_name: artistName,
     album_cover_url: albumCoverUrl,
   };
+  const payload = genres ? { ...base, genres } : base;
 
-  const { data, error } = await supabase
-    .from("ratings")
-    .upsert(payload, {
-      onConflict: "user_id,spotify_album_id",
-      ignoreDuplicates: false,
-    })
-    .select()
-    .single();
+  const save = (row: Record<string, unknown>) =>
+    supabase
+      .from("ratings")
+      .upsert(row, {
+        onConflict: "user_id,spotify_album_id",
+        ignoreDuplicates: false,
+      })
+      .select()
+      .single();
+
+  let { data, error } = await save(payload);
+
+  // Until the genres column is added to the ratings table, the database
+  // rejects it, so save the rating without genres instead of failing.
+  if (error && genres && isMissingColumn(error)) {
+    ({ data, error } = await save(base));
+  }
 
   if (error) {
     return apiError(500, "DATABASE_ERROR", "Could not save rating.");
@@ -145,4 +159,21 @@ export async function POST(
     },
     { status: 200 },
   );
+}
+
+// Keeps only real genre names: trimmed, no repeats, at most 10.
+// Returns null when nothing usable was sent.
+function cleanGenres(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const names = value
+    .filter((g): g is string => typeof g === "string")
+    .map((g) => g.trim())
+    .filter((g) => g.length > 0 && g.length <= 50);
+  const unique = [...new Set(names)].slice(0, 10);
+  return unique.length ? unique : null;
+}
+
+// The database's answer when a column doesn't exist (yet).
+function isMissingColumn(error: { code?: string }) {
+  return error.code === "PGRST204" || error.code === "42703";
 }
