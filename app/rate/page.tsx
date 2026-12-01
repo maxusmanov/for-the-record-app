@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { albumFromParams } from "@/lib/ratings";
+import { albumFromParams, genresFromParams } from "@/lib/ratings";
 import RateView from "./RateView";
 
 export default function RatePage({ searchParams }: PageProps<"/rate">) {
@@ -22,5 +22,11 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/rate">["search
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
 
-  return <RateView initialAlbum={albumFromParams(params)} initialQuery={q} />;
+  return (
+    <RateView
+      initialAlbum={albumFromParams(params)}
+      initialQuery={q}
+      initialGenres={genresFromParams(params)}
+    />
+  );
 }

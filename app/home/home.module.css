@@ -30,36 +30,6 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* frosted glass panel with the three numbers */
-.stats {
-  margin-top: 24px;
-  padding: 16px 8px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-radius: 20px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-fill);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  text-align: center;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 4px;
-}
-
-.statValue {
-  font-size: 22px;
-  font-weight: 300;
-}
-
-.statLabel {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
-}
-
 .section {
   margin-top: 32px;
 }
@@ -278,35 +248,188 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* where each section's data comes from */
-.tag {
-  margin-top: 8px;
+/* the "back in your rotation" card */
+.rotation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.eyebrow {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.45);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
 }
 
-.tag::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
+.rotationText {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+}
+
+/* round pink plus button */
+.plus {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  vertical-align: 1px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
 }
 
-.real::before {
-  background: #7ee0a1;
+.plus:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.mock::before {
-  background: #f5c46b;
+/* the "your ratings" card */
+.summaryTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.sample::before {
+.bigNumber {
+  font-size: 44px;
+  font-weight: 200;
+  line-height: 1;
+}
+
+.summaryAverage {
+  text-align: right;
+}
+
+.averageValue {
+  font-size: 22px;
+  font-weight: 300;
+}
+
+/* rows of label, pink bar and count */
+.bars {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summaryTop + .bars {
+  margin-top: 16px;
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.barLabel {
+  width: 32px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.genreLabel {
+  width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barTrack {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
   background: var(--accent);
 }
 
-.logout {
-  margin-top: 48px;
+.barCount {
+  min-width: 24px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* genre filter chips */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chipActive {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #05060a;
+}
+
+/* the ranked top 10 list */
+.ranked {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rank {
+  width: 20px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* read by screen readers only */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

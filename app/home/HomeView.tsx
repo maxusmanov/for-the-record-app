@@ -1,13 +1,15 @@
 "use client";
 
-import { logout } from "../auth/actions";
 import BottomNav from "../components/BottomNav";
-import Button from "../components/Button";
 import PageTransition from "../components/PageTransition";
 import { useRatings } from "@/lib/useRatings";
 import type { Album } from "@/lib/types";
 import Greeting from "./sections/Greeting";
+import Rotation from "./sections/Rotation";
 import ListenCard from "./sections/ListenCard";
+import RatingsSummary from "./sections/RatingsSummary";
+import TopGenres from "./sections/TopGenres";
+import TopTen from "./sections/TopTen";
 import FeaturedReviews from "./sections/FeaturedReviews";
 import Friends from "./sections/Friends";
 import styles from "./home.module.css";
@@ -26,21 +28,19 @@ export default function HomeView({ userId, name, username, trending }: HomeViewP
 
   // Each section is its own component, so add, remove or reorder them here.
   const sections = [
-    <Greeting key="greeting" name={name} username={username} ratings={ratings} />,
+    <Greeting key="greeting" name={name} username={username} />,
+    <Rotation key="rotation" ratings={ratings} />,
     <ListenCard key="listen" albums={trending} ratings={ratings} />,
+    <RatingsSummary key="summary" ratings={ratings} />,
+    <TopGenres key="genres" ratings={ratings} />,
+    <TopTen key="top" ratings={ratings} />,
     <FeaturedReviews key="reviews" userId={userId} ratings={ratings} status={status} />,
     <Friends key="friends" />,
   ];
 
   return (
     <PageTransition>
-      <main className={styles.main}>
-        {sections}
-
-        <form action={logout} className={styles.logout}>
-          <Button variant="secondary">log out</Button>
-        </form>
-      </main>
+      <main className={styles.main}>{sections}</main>
       <BottomNav active="home" />
     </PageTransition>
   );

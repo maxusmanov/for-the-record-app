@@ -2,7 +2,6 @@ import Link from "next/link";
 import StarRating from "../../components/StarRating";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { rateHref } from "@/lib/ratings";
-import DataTag from "./DataTag";
 import { sampleFriends } from "./sampleFriends";
 import styles from "../home.module.css";
 
@@ -47,7 +46,6 @@ export default function Friends() {
           );
         })}
       </ul>
-      <DataTag kind="sample">sample data · friends aren&apos;t built yet</DataTag>
     </section>
   );
 }

@@ -21,10 +21,12 @@ type RateViewProps = {
   initialAlbum: Album | null;
   // a search to start with, for albums that still need matching on Spotify
   initialQuery: string;
+  // genres of the chart album the search came from, if any
+  initialGenres: string[];
 };
 
 // Step 1: find an album. Step 2: give it stars and write about it.
-export default function RateView({ initialAlbum, initialQuery }: RateViewProps) {
+export default function RateView({ initialAlbum, initialQuery, initialGenres }: RateViewProps) {
   const [album, setAlbum] = useState<Album | null>(initialAlbum);
   const [query, setQuery] = useState(initialQuery);
   // What the user typed or tapped for this album. Anything they haven't
@@ -42,6 +44,12 @@ export default function RateView({ initialAlbum, initialQuery }: RateViewProps) 
   const review = draft.review ?? existing?.review ?? "";
 
   function pick(next: Album | null) {
+    // A chart album opens here as a search. Spotify results have no genres,
+    // so give the picked result the chart album's genres, but only while the
+    // search is still the one the link started with.
+    if (next && !next.genres?.length && initialGenres.length && query === initialQuery) {
+      next = { ...next, genres: initialGenres };
+    }
     setAlbum(next);
     setDraft({});
     setSaved(false);
@@ -50,7 +58,9 @@ export default function RateView({ initialAlbum, initialQuery }: RateViewProps) 
   async function save() {
     if (!album || stars === 0) return;
     setSaving(true);
-    const ok = await rate(toRatingInput(album, stars, review.trim() || null));
+    // keep genres saved earlier when this album came without any
+    const withGenres = album.genres?.length ? album : { ...album, genres: existing?.genres };
+    const ok = await rate(toRatingInput(withGenres, stars, review.trim() || null));
     setSaving(false);
     setSaved(ok);
   }

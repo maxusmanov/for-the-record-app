@@ -42,6 +42,7 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
       artistName: r.artistName,
       coverUrl: r.coverUrl,
       releaseYear: r.releaseYear,
+      genres: r.genres,
     });
   }
 

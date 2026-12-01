@@ -34,6 +34,9 @@ export type RatingInput = {
   releaseYear: string | null;
   // the written review, if the user wrote one
   review?: string | null;
+  // the album's genres, when the album had them (only Apple chart albums do).
+  // Older ratings don't have this.
+  genres?: string[];
 };
 
 // What GET /api/ratings sends back for each saved rating.

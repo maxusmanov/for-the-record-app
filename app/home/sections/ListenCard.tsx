@@ -3,7 +3,6 @@ import Link from "next/link";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { rateHref } from "@/lib/ratings";
 import type { Album, Rating } from "@/lib/types";
-import DataTag from "./DataTag";
 import styles from "../home.module.css";
 
 type ListenCardProps = {
@@ -33,14 +32,13 @@ export default function ListenCard({ albums, ratings }: ListenCardProps) {
         <div className={styles.info}>
           <p className={styles.albumName}>{album.title}</p>
           <p className={styles.albumArtist}>{album.artist}</p>
-          {album.year && <p className={styles.meta}>{album.year} · trending in the us</p>}
+          {album.year && <p className={styles.meta}>{album.year}</p>}
           {/* chart albums open the rate page with a search for this album */}
           <Link href={rateHref(album)} transitionTypes={["nav-forward"]} className={styles.pill}>
             rate it
           </Link>
         </div>
       </article>
-      <DataTag kind="real">real data · apple music chart</DataTag>
     </section>
   );
 }

@@ -36,6 +36,7 @@ export function toRatingInput(album: Album, stars: number, review?: string | nul
     coverUrl: album.coverUrl ?? null,
     releaseYear: album.year ? String(album.year) : null,
     review: review ?? null,
+    ...(album.genres?.length ? { genres: album.genres } : {}),
   };
 }
 
@@ -91,6 +92,8 @@ export function rateHref(album: Album): string {
   } else {
     params.set("q", `${album.title} ${album.artist}`);
   }
+  // genres ride along so they can be saved with the rating
+  if (album.genres?.length) params.set("genres", album.genres.join(","));
   return `/rate?${params.toString()}`;
 }
 
@@ -106,13 +109,25 @@ export function albumFromParams(params: Record<string, string | string[] | undef
 
   const year = Number(get("year"));
   const cover = get("cover");
+  const genres = genresFromParams(params);
   return {
     id,
     title,
     artist,
     year: year || undefined,
+    genres: genres.length ? genres : undefined,
     // only Spotify's image server is allowed, see next.config.ts
     coverUrl: cover?.startsWith("https://i.scdn.co/image/") ? cover : undefined,
     source: "spotify",
   };
+}
+
+// Reads the genres back out of the rate page link. Empty when there are none.
+export function genresFromParams(params: Record<string, string | string[] | undefined>): string[] {
+  const raw = typeof params.genres === "string" ? params.genres : "";
+  return raw
+    .split(",")
+    .map((g) => g.trim())
+    .filter(Boolean)
+    .slice(0, 10);
 }

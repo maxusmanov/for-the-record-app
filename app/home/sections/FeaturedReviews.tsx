@@ -5,10 +5,8 @@ import Link from "next/link";
 import StarRating from "../../components/StarRating";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { fetchFeaturedReviews, type FeaturedReview } from "@/lib/featuredReviews";
-import { USE_MOCK } from "@/lib/ratings";
 import type { RatingsStatus } from "@/lib/useRatings";
 import type { Rating } from "@/lib/types";
-import DataTag from "./DataTag";
 import styles from "../home.module.css";
 
 // how many of the user's albums we ask the ratings endpoint about
@@ -109,12 +107,6 @@ export default function FeaturedReviews({ userId, ratings, status }: FeaturedRev
           ))}
         </ul>
       )}
-
-      <DataTag kind="real">
-        {USE_MOCK
-          ? "real reviews from the ratings api · albums picked from your mock ratings"
-          : "real reviews from the ratings api"}
-      </DataTag>
     </section>
   );
 }
