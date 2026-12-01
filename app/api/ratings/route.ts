@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { apiError } from "@/lib/api/errors";
+
+// GET /api/ratings: the logged in user's own ratings, newest first.
+// (Per album ratings from everyone live in ./[spotifyAlbumId]/route.ts.)
+export async function GET() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return apiError(401, "UNAUTHORIZED", "Please log in.");
+  }
+
+  const { data, error } = await supabase
+    .from("ratings")
+    // every column, so genres are included once that column exists
+    .select("*")
+    .eq("user_id", user.id)
+    .order("rated_at", { ascending: false });
+
+  if (error) {
+    return apiError(500, "DATABASE_ERROR", "Could not load ratings.");
+  }
+
+  return NextResponse.json({
+    total: data?.length ?? 0,
+    ratings: data ?? [],
+  });
+}
