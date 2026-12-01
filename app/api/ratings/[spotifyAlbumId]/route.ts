@@ -119,6 +119,13 @@ export async function POST(
   // changing the stars later without genres doesn't erase them.
   const genres = cleanGenres(body?.genres);
 
+  // Optional place in the user's ranking (higher = liked more), from the
+  // "which did you like more?" questions. Only saved when sent.
+  const rankPosition =
+    typeof body?.rank_position === "number" && Number.isFinite(body.rank_position)
+      ? body.rank_position
+      : null;
+
   const base = {
     user_id: user.id,
     spotify_album_id: spotifyAlbumId,
@@ -128,7 +135,11 @@ export async function POST(
     artist_name: artistName,
     album_cover_url: albumCoverUrl,
   };
-  const payload = genres ? { ...base, genres } : base;
+  const payload = {
+    ...base,
+    ...(genres ? { genres } : {}),
+    ...(rankPosition !== null ? { rank_position: rankPosition } : {}),
+  };
 
   const save = (row: Record<string, unknown>) =>
     supabase
@@ -142,9 +153,11 @@ export async function POST(
 
   let { data, error } = await save(payload);
 
-  // Until the genres column is added to the ratings table, the database
-  // rejects it, so save the rating without genres instead of failing.
-  if (error && genres && isMissingColumn(error)) {
+  // Until the genres and rank_position columns are added to the ratings table
+  // (see supabase/migrations), the database rejects them, so save the rating
+  // without them instead of failing.
+  const sentExtras = genres !== null || rankPosition !== null;
+  if (error && sentExtras && isMissingColumn(error)) {
     ({ data, error } = await save(base));
   }
 

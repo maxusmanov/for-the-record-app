@@ -37,6 +37,9 @@ export type RatingInput = {
   // the album's genres, when the album had them (only Apple chart albums do).
   // Older ratings don't have this.
   genres?: string[];
+  // place in the user's ranking among albums with the same stars, higher is
+  // better (see lib/ranking.ts). Missing for albums that were never ranked.
+  rankPosition?: number | null;
 };
 
 // What GET /api/ratings sends back for each saved rating.

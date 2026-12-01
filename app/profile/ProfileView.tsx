@@ -6,6 +6,7 @@ import PageTransition from "../components/PageTransition";
 import StarRating from "../components/StarRating";
 import { placeholderGradient } from "../components/placeholderGradient";
 import { useRatings } from "@/lib/useRatings";
+import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
 import Favorites from "./Favorites";
 import styles from "./profile.module.css";
@@ -19,10 +20,8 @@ type ProfileViewProps = {
 export default function ProfileView({ name, username, avatarUrl }: ProfileViewProps) {
   const { ratings, status, rate, saveFailed } = useRatings();
 
-  // best rated first, newest first when the stars are the same
-  const sorted = [...ratings].sort(
-    (a, b) => b.rating - a.rating || b.ratedAt.localeCompare(a.ratedAt),
-  );
+  // best first: most stars, then the user's own ranking (see lib/ranking.ts)
+  const sorted = [...ratings].sort(compareRanked);
 
   // albums the user wrote about, best rated first
   const reviews = sorted.filter((r) => r.review);
@@ -45,6 +44,7 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
       genres: r.genres,
       // send the review back too, or the backend would erase it
       review: r.review,
+      rankPosition: r.rankPosition,
     });
   }
 

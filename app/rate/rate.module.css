@@ -272,3 +272,99 @@
 .actions .primary {
   margin-top: 0;
 }
+
+/* "which did you like more?" ranking step */
+.rank {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+
+.rankEyebrow {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.rankQuestion {
+  font-size: 26px;
+  font-weight: 300;
+}
+
+/* the two albums side by side, tap one */
+.versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: white;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.choice:active {
+  transform: scale(0.97);
+}
+
+.choice:hover,
+.choice:focus-visible {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.choiceNew {
+  border-color: var(--accent);
+}
+
+.choiceCover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.choiceTitle {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choiceArtist {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choiceTag {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+/* where the album landed, on the saved panel */
+.rankResult {
+  margin-top: 10px;
+  font-size: 40px;
+  font-weight: 300;
+  color: var(--accent);
+}
