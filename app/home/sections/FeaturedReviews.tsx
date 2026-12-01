@@ -9,12 +9,8 @@ import type { RatingsStatus } from "@/lib/useRatings";
 import type { Rating } from "@/lib/types";
 import styles from "../home.module.css";
 
-// how many of the user's albums we ask the ratings endpoint about
-const MAX_ALBUMS = 5;
-
 type FeaturedReviewsProps = {
-  userId: string;
-  // the user's own ratings, which pick the albums to look up
+  // the user's own ratings: reviews are loaded again when these albums change
   ratings: Rating[];
   status: RatingsStatus;
 };
@@ -26,13 +22,12 @@ type Loaded = {
   reviews: FeaturedReview[];
 };
 
-// Other people's reviews of albums the user has rated, from GET /api/ratings/[id].
-export default function FeaturedReviews({ userId, ratings, status }: FeaturedReviewsProps) {
-  // the albums the user rated most recently
-  const key = [...ratings]
-    .sort((a, b) => b.ratedAt.localeCompare(a.ratedAt))
-    .slice(0, MAX_ALBUMS)
+// Other people's reviews of albums the user has rated, from GET /api/reviews/featured.
+export default function FeaturedReviews({ ratings, status }: FeaturedReviewsProps) {
+  // the albums the user rated, so a new rating loads the reviews again
+  const key = ratings
     .map((r) => r.spotifyAlbumId)
+    .sort()
     .join(",");
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -40,7 +35,7 @@ export default function FeaturedReviews({ userId, ratings, status }: FeaturedRev
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
-    fetchFeaturedReviews(key.split(","), userId)
+    fetchFeaturedReviews()
       .then((reviews) => {
         if (!cancelled) setLoaded({ key, status: "ready", reviews });
       })
@@ -50,7 +45,7 @@ export default function FeaturedReviews({ userId, ratings, status }: FeaturedRev
     return () => {
       cancelled = true;
     };
-  }, [key, userId]);
+  }, [key]);
 
   // still loading until there's a result for these exact albums
   const current = loaded?.key === key ? loaded : null;

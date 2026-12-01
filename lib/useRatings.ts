@@ -52,7 +52,7 @@ export function useRatings() {
     setRatings((current) => [guess, ...current.filter((r) => r.spotifyAlbumId !== id)]);
 
     try {
-      const saved = await saveRating(input, Boolean(before));
+      const saved = await saveRating(input);
       setRatings((current) => current.map((r) => (r.spotifyAlbumId === id ? saved : r)));
       return true;
     } catch {
