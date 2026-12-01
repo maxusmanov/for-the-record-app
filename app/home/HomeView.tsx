@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import BottomNav from "../components/BottomNav";
 import PageTransition from "../components/PageTransition";
 import { useRatings } from "@/lib/useRatings";
@@ -18,7 +19,8 @@ type HomeViewProps = {
   // all of these come from the server (see page.tsx)
   name: string;
   username: string | null;
-  trending: Album[];
+  // Apple's chart, still loading when the page first shows
+  trending: Promise<Album[]>;
 };
 
 export default function HomeView({ name, username, trending }: HomeViewProps) {
@@ -29,7 +31,10 @@ export default function HomeView({ name, username, trending }: HomeViewProps) {
   const sections = [
     <Greeting key="greeting" name={name} username={username} />,
     <Rotation key="rotation" ratings={ratings} />,
-    <ListenCard key="listen" albums={trending} ratings={ratings} />,
+    // the card waits for the chart on its own, the rest of the page doesn't
+    <Suspense key="listen" fallback={null}>
+      <ListenCard albums={trending} ratings={ratings} />
+    </Suspense>,
     <RatingsSummary key="summary" ratings={ratings} />,
     <TopGenres key="genres" ratings={ratings} />,
     <TopTen key="top" ratings={ratings} />,
