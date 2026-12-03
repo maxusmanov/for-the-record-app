@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import BottomNav from "../components/BottomNav";
@@ -60,6 +60,27 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
     setSaved(false);
     setRanking(null);
   }
+
+  // After a save, leaving the page clears the "saved" panel, so coming back
+  // starts a new rating instead of showing the last one. Runs as the page is
+  // hidden, before it can be seen again.
+  const resetOnLeave = useRef(false);
+  const start = useRef({ album: initialAlbum, query: initialQuery });
+  useEffect(() => {
+    resetOnLeave.current = saved;
+  }, [saved]);
+  useLayoutEffect(() => {
+    const first = start.current;
+    return () => {
+      if (!resetOnLeave.current) return;
+      resetOnLeave.current = false;
+      setAlbum(first.album);
+      setQuery(first.query);
+      setDraft({});
+      setSaved(false);
+      setRanking(null);
+    };
+  }, []);
 
   // Pressing save: ask the ranking questions first, unless there's
   // nothing to compare with or the album already has its place.
@@ -183,6 +204,21 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
               {saving ? "saving…" : existing ? "update" : "save"}
             </button>
             {stars === 0 && <p className={styles.hint}>pick a star rating to save</p>}
+            {/* already placed: let them move it without changing the stars */}
+            {existing &&
+              existing.rating === stars &&
+              existing.rankPosition != null &&
+              rankedPeers(ratings, stars, album.id).length > 0 && (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  style={{ marginTop: 12 }}
+                  onClick={() => setRanking(rankedPeers(ratings, stars, album.id))}
+                  disabled={saving}
+                >
+                  re-rank it
+                </button>
+              )}
           </>
         ) : (
           <>

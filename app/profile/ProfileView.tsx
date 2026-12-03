@@ -4,21 +4,34 @@ import Link from "next/link";
 import BottomNav from "../components/BottomNav";
 import PageTransition from "../components/PageTransition";
 import StarRating from "../components/StarRating";
+import { CommentsButton } from "../components/Comments";
+import RatingsSummary from "../components/RatingsSummary";
+import TopFive from "../components/TopFive";
 import { placeholderGradient } from "../components/placeholderGradient";
 import { useRatings } from "@/lib/useRatings";
 import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
+import { logout } from "../auth/actions";
+import AvatarEditor from "./AvatarEditor";
+import BioEditor from "./BioEditor";
 import Favorites from "./Favorites";
+import ProfileTop from "./ProfileTop";
+import ReviewList from "./ReviewList";
 import styles from "./profile.module.css";
 
 type ProfileViewProps = {
   name: string;
   username: string | null;
   avatarUrl: string | null;
+  bio: string | null;
+  // from the follows table (0 until it exists)
+  followers: number;
+  following: number;
 };
 
-export default function ProfileView({ name, username, avatarUrl }: ProfileViewProps) {
-  const { ratings, status, rate, saveFailed } = useRatings();
+// Your own profile: the only one where ratings can be changed.
+export default function ProfileView({ name, username, avatarUrl, bio, followers, following }: ProfileViewProps) {
+  const { ratings, status, rate, saveFailed, ratingOf } = useRatings();
 
   // best first: most stars, then the user's own ranking (see lib/ranking.ts)
   const sorted = [...ratings].sort(compareRanked);
@@ -26,11 +39,10 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
   // albums the user wrote about, best rated first
   const reviews = sorted.filter((r) => r.review);
 
-  // Followers and following don't exist yet, so they show 0.
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "followers", value: 0 },
-    { label: "following", value: 0 },
+    { label: "followers", value: followers },
+    { label: "following", value: following },
   ];
 
   function changeRating(r: Rating, stars: number) {
@@ -53,32 +65,23 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
   return (
     <PageTransition>
       <main className={styles.main}>
-        <header className={styles.header}>
-          <div className={styles.avatar} style={{ background: placeholderGradient(username ?? name) }}>
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className={styles.avatarImage} />
-            ) : (
-              <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-            )}
-          </div>
-          <h1 className={styles.name}>{name}</h1>
-          {username && <p className={styles.username}>@{username}</p>}
-          {/* the profiles table has no bio column yet */}
-          <p className={styles.bio}>no bio yet</p>
-        </header>
-
-        <dl className={styles.stats}>
-          {stats.map((stat) => (
-            <div key={stat.label} className={styles.stat}>
-              <dt className={styles.statLabel}>{stat.label}</dt>
-              <dd className={styles.statValue}>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <ProfileTop
+          name={name}
+          username={username}
+          avatarUrl={avatarUrl}
+          stats={stats}
+          avatar={<AvatarEditor name={name} username={username} initialUrl={avatarUrl} />}
+        >
+          <BioEditor initialBio={bio} />
+        </ProfileTop>
 
         {/* favorites first, so they're the first albums people see */}
         <Favorites ratings={sorted} />
+
+        <TopFive ratings={ratings} title="your top 5s" ratingOf={ratingOf} />
+
+        {/* moved here from the homepage */}
+        {ratings.length > 0 && <RatingsSummary ratings={ratings} />}
 
         <section className={styles.section}>
           <h2 className={styles.heading}>rated albums</h2>
@@ -119,6 +122,7 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
                       onChange={(stars) => changeRating(r, stars)}
                       label={`your rating for ${r.albumName}`}
                     />
+                    <CommentsButton ratingId={r.id} about={`you on ${r.albumName}`} />
                   </div>
                 </li>
               ))}
@@ -140,20 +144,14 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
               </p>
             </div>
           ) : (
-            <ul className={styles.list}>
-              {reviews.map((r) => (
-                <li key={r.spotifyAlbumId} className={styles.review}>
-                  <div className={styles.reviewTop}>
-                    <p className={styles.albumName}>{r.albumName}</p>
-                    <StarRating value={r.rating} />
-                  </div>
-                  <p className={styles.albumArtist}>{r.artistName}</p>
-                  <p className={styles.reviewText}>{r.review}</p>
-                </li>
-              ))}
-            </ul>
+            <ReviewList reviews={reviews} author="you" />
           )}
         </section>
+
+        {/* only on your own profile */}
+        <form action={logout} className={styles.logout}>
+          <button type="submit" className={styles.logoutButton}>log out</button>
+        </form>
       </main>
       <BottomNav active="you" />
     </PageTransition>

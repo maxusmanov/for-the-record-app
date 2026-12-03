@@ -1,32 +1,48 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import BottomNav from "../../components/BottomNav";
 import PageTransition from "../../components/PageTransition";
 import StarRating from "../../components/StarRating";
+import { CommentsButton } from "../../components/Comments";
+import RatingsSummary from "../../components/RatingsSummary";
+import TopFive from "../../components/TopFive";
+import FollowButton from "../../components/FollowButton";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { compareRanked } from "@/lib/ranking";
+import { useRatings } from "@/lib/useRatings";
+import type { FollowStats } from "@/lib/follows";
 import type { Rating } from "@/lib/types";
+import ProfileTop from "../ProfileTop";
+import ReviewList from "../ReviewList";
 import styles from "../profile.module.css";
 
 type UserProfileViewProps = {
   name: string;
   username: string;
   avatarUrl: string | null;
+  bio: string | null;
   ratings: Rating[];
+  follows: FollowStats;
 };
 
-// Another person's profile: the same look as your own, but read-only.
-export default function UserProfileView({ name, username, avatarUrl, ratings }: UserProfileViewProps) {
+// Someone else's profile: the same layout as yours, but nothing can be
+// edited here. The only thing you can do is follow them (and comment).
+export default function UserProfileView({ name, username, avatarUrl, bio, ratings, follows }: UserProfileViewProps) {
+  // goes up and down when you follow or unfollow
+  const [followers, setFollowers] = useState(follows.followers);
+  // your own stars, to show "you rated it" when you open one of their albums
+  const { ratingOf } = useRatings();
+
   // their best first: most stars, then their own ranking
   const sorted = [...ratings].sort(compareRanked);
   const reviews = sorted.filter((r) => r.review);
-  const average = ratings.length
-    ? (ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length).toFixed(1)
-    : "–";
 
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "average", value: average },
-    { label: "reviews", value: reviews.length },
+    { label: "followers", value: followers },
+    { label: "following", value: follows.following },
   ];
 
   return (
@@ -36,27 +52,20 @@ export default function UserProfileView({ name, username, avatarUrl, ratings }: 
           ‹ search
         </Link>
 
-        <header className={styles.header}>
-          <div className={styles.avatar} style={{ background: placeholderGradient(username) }}>
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className={styles.avatarImage} />
-            ) : (
-              <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-            )}
-          </div>
-          <h1 className={styles.name}>{name}</h1>
-          <p className={styles.username}>@{username}</p>
-        </header>
+        <ProfileTop name={name} username={username} avatarUrl={avatarUrl} stats={stats}>
+          {bio && <p className={styles.bio}>{bio}</p>}
+          <FollowButton
+            username={username}
+            isFollowing={follows.isFollowing}
+            followsYou={follows.followsYou}
+            available={follows.available}
+            onChange={setFollowers}
+          />
+        </ProfileTop>
 
-        <dl className={styles.stats}>
-          {stats.map((stat) => (
-            <div key={stat.label} className={styles.stat}>
-              <dt className={styles.statLabel}>{stat.label}</dt>
-              <dd className={styles.statValue}>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <TopFive ratings={ratings} title="their top 5s" ratingOf={ratingOf} />
+
+        {ratings.length > 0 && <RatingsSummary ratings={ratings} />}
 
         <section className={styles.section}>
           <h2 className={styles.heading}>their ranking</h2>
@@ -78,7 +87,9 @@ export default function UserProfileView({ name, username, avatarUrl, ratings }: 
                   <div className={styles.info}>
                     <p className={styles.albumName}>{r.albumName}</p>
                     <p className={styles.albumArtist}>{r.artistName}</p>
+                    {/* no onChange, so their stars can't be changed */}
                     <StarRating value={r.rating} />
+                    <CommentsButton ratingId={r.id} about={`${name} on ${r.albumName}`} />
                   </div>
                 </li>
               ))}
@@ -89,18 +100,7 @@ export default function UserProfileView({ name, username, avatarUrl, ratings }: 
         {reviews.length > 0 && (
           <section className={styles.section}>
             <h2 className={styles.heading}>reviews</h2>
-            <ul className={styles.list}>
-              {reviews.map((r) => (
-                <li key={r.spotifyAlbumId} className={styles.review}>
-                  <div className={styles.reviewTop}>
-                    <p className={styles.albumName}>{r.albumName}</p>
-                    <StarRating value={r.rating} />
-                  </div>
-                  <p className={styles.albumArtist}>{r.artistName}</p>
-                  <p className={styles.reviewText}>{r.review}</p>
-                </li>
-              ))}
-            </ul>
+            <ReviewList reviews={reviews} author={name} />
           </section>
         )}
       </main>

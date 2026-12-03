@@ -38,6 +38,74 @@
   font-weight: 300;
 }
 
+/* holds your picture and its "+" badge */
+.avatarWrap {
+  position: relative;
+}
+
+/* pink "+" badge: tells people the picture can be tapped (only shown
+   until there's a picture) */
+.avatarPlus {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  /* dark ring so it stands apart from the picture */
+  border: 3px solid #05060a;
+  /* taps go through to the picture underneath */
+  pointer-events: none;
+}
+
+/* the plus itself: two thin white bars */
+.avatarPlus::before,
+.avatarPlus::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: white;
+  transform: translate(-50%, -50%);
+}
+
+.avatarPlus::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* your own picture is a button: tap to change it */
+.avatarButton {
+  position: relative;
+  padding: 0;
+  color: white;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.avatarButton:disabled {
+  cursor: default;
+}
+
+/* spinning ring while a new picture uploads */
+.avatarBusy {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: white;
+  animation: avatarSpin 0.8s linear infinite;
+}
+
+@keyframes avatarSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .avatarImage {
   width: 100%;
   height: 100%;
@@ -56,10 +124,108 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-.bio {
+/* a bio is a <p> on other people's profiles and a tappable button on yours */
+.bio,
+.bioEmpty {
   margin-top: 12px;
+  max-width: 300px;
   font-size: 14px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
+  /* keep line breaks the person typed */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  text-align: center;
+}
+
+button.bio,
+.bioEmpty {
+  cursor: pointer;
+}
+
+.bioEmpty {
   color: rgba(255, 255, 255, 0.4);
+}
+
+.bioEdit {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.bioInput {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: white;
+  font-family: inherit;
+  /* 16px stops iPhones from zooming in on the box */
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+}
+
+.bioInput:focus {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.bioInput::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.bioCount {
+  margin-top: 6px;
+  text-align: right;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.bioError {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #ff6b6b;
+}
+
+.bioActions {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+.bioCancel,
+.bioSave {
+  flex: 1;
+  padding: 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.bioCancel {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: white;
+}
+
+.bioSave {
+  border: none;
+  background: white;
+  color: black;
+}
+
+.bioCancel:disabled,
+.bioSave:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* frosted glass panel with the three numbers */
@@ -238,4 +404,22 @@
   font-size: 20px;
   font-weight: 300;
   color: var(--accent);
+}
+
+/* log out, at the bottom of your own profile */
+.logout {
+  margin-top: 48px;
+  display: flex;
+  justify-content: center;
+}
+
+.logoutButton {
+  padding: 12px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
 }
