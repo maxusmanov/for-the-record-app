@@ -55,25 +55,42 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ total: 0, reviews: [] });
   }
 
-  // 2. Everyone else's ratings of those albums. Fetch extra, so there's
-  //    enough to put written reviews first.
-  const { data: others, error: othersError } = await supabase
-    .from("ratings")
-    .select("id, user_id, spotify_album_id, rating, review, album_name, artist_name, album_cover_url, rated_at")
-    .in("spotify_album_id", albumIds)
-    .neq("user_id", user.id)
-    .order("rated_at", { ascending: false })
-    .limit(limit * 5);
+  // 2. Everyone else's ratings of those albums: written reviews first.
+  //    Ask for the reviews on their own before limiting, so a newer rating
+  //    without words can never push an older written review out.
+  const columns =
+    "id, user_id, spotify_album_id, rating, review, album_name, artist_name, album_cover_url, rated_at";
+  const othersOf = () =>
+    supabase
+      .from("ratings")
+      .select(columns)
+      .in("spotify_album_id", albumIds)
+      .neq("user_id", user.id)
+      .order("rated_at", { ascending: false });
 
-  if (othersError) {
+  const { data: written, error: writtenError } = await othersOf()
+    // at least one character that isn't a space
+    .filter("review", "match", "[^[:space:]]")
+    .limit(limit);
+
+  if (writtenError) {
     return apiError(500, "DATABASE_ERROR", "Could not load reviews.");
   }
 
-  const hasReview = (r: { review: string | null }) => Boolean(r.review && r.review.trim());
-  const picked = [...(others ?? [])]
-    // written reviews first; the list is already newest first
-    .sort((a, b) => Number(hasReview(b)) - Number(hasReview(a)))
-    .slice(0, limit);
+  let picked = written ?? [];
+
+  //    Not enough written reviews: fill up with the newest star-only ratings.
+  //    Fetching limit + picked.length rows means there are always enough
+  //    left after skipping the reviews we already have.
+  if (picked.length < limit) {
+    const { data: newest, error: newestError } = await othersOf().limit(limit + picked.length);
+    if (newestError) {
+      return apiError(500, "DATABASE_ERROR", "Could not load reviews.");
+    }
+    const have = new Set(picked.map((r) => r.id));
+    const fill = (newest ?? []).filter((r) => !have.has(r.id)).slice(0, limit - picked.length);
+    picked = [...picked, ...fill];
+  }
 
   // 3. The reviewers' names, all in one query. If the database doesn't allow
   //    reading other people's profiles, they just come back empty.
