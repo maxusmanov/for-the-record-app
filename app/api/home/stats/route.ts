@@ -26,36 +26,43 @@ export async function GET() {
     return apiError(401, "UNAUTHORIZED", "Please log in.");
   }
 
-  const { data, error } = await supabase
-    .from("ratings")
-    .select("rating, review, rated_at")
-    .eq("user_id", user.id);
+  // The database does the counting (head: true sends only the count, no
+  // rows), so the numbers are right however many ratings there are.
+  // Downloading the rows instead would stop at Supabase's 1000-row limit.
+  const count = { count: "exact" as const, head: true };
+  const mine = () => supabase.from("ratings").select("*", count).eq("user_id", user.id);
+  const stars = Array.from({ length: MAX_STARS }, (_, i) => i + 1);
 
-  if (error) {
+  const [perStar, reviews, latest] = await Promise.all([
+    Promise.all(stars.map((n) => mine().eq("rating", n))),
+    // a review with at least one character that isn't a space
+    mine().filter("review", "match", "[^[:space:]]"),
+    supabase
+      .from("ratings")
+      .select("rated_at")
+      .eq("user_id", user.id)
+      .order("rated_at", { ascending: false })
+      .limit(1),
+  ]);
+
+  const failed = [...perStar, reviews, latest].find((r) => r.error);
+  if (failed) {
     return apiError(500, "DATABASE_ERROR", "Could not load ratings.");
   }
 
-  const rows = data ?? [];
-
   // how many albums got each number of stars, every star count included
   const distribution: Record<string, number> = {};
-  for (let stars = 1; stars <= MAX_STARS; stars++) distribution[stars] = 0;
-  for (const row of rows) {
-    if (row.rating in distribution) distribution[row.rating] += 1;
-  }
+  stars.forEach((n, i) => (distribution[n] = perStar[i].count ?? 0));
 
-  const total = rows.length;
-  const sum = rows.reduce((acc, row) => acc + row.rating, 0);
-  const lastRatedAt = rows.reduce<string | null>(
-    (latest, row) => (latest === null || row.rated_at > latest ? row.rated_at : latest),
-    null,
-  );
+  const total = stars.reduce((sum, n) => sum + distribution[n], 0);
+  const sum = stars.reduce((acc, n) => acc + n * distribution[n], 0);
+  const lastRatedAt = latest.data?.[0]?.rated_at ?? null;
 
   return NextResponse.json({
     totalRatings: total,
     // one decimal, like 3.8
     averageRating: total ? Math.round((sum / total) * 10) / 10 : null,
-    reviewCount: rows.filter((row) => row.review && row.review.trim() !== "").length,
+    reviewCount: reviews.count ?? 0,
     distribution,
     lastRatedAt,
   });
