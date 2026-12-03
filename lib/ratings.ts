@@ -51,6 +51,8 @@ type RatingRow = {
   album_cover_url: string | null;
   // only there once the database has a genres column
   genres?: string[] | null;
+  // only there once the database has a rank_position column
+  rank_position?: number | null;
   rated_at: string;
 };
 
@@ -80,6 +82,7 @@ function fromRow(row: RatingRow, releaseYear: string | null = null): Rating {
     coverUrl: allowedCover(row.album_cover_url),
     releaseYear,
     ...(row.genres?.length ? { genres: row.genres } : {}),
+    rankPosition: row.rank_position ?? null,
     ratedAt: row.rated_at,
   };
 }
@@ -114,15 +117,21 @@ export async function saveRating(input: RatingInput): Promise<Rating> {
       album_cover_url: input.coverUrl,
       // left out when there are none, so saved genres aren't erased
       ...(input.genres?.length ? { genres: input.genres } : {}),
+      // the ranking: left out keeps the saved position, null clears it
+      ...(input.rankPosition !== undefined ? { rank_position: input.rankPosition } : {}),
     }),
   });
   if (!res.ok) throw new Error("could not save rating");
 
   const data: { rating: RatingRow } = await res.json();
   const saved = fromRow(data.rating, input.releaseYear);
-  // Until the database has a genres column it doesn't send them back,
+  // Until the database has these columns it doesn't send them back,
   // so keep the ones we sent for this session.
-  return saved.genres || !input.genres?.length ? saved : { ...saved, genres: input.genres };
+  return {
+    ...saved,
+    genres: saved.genres ?? input.genres,
+    rankPosition: input.rankPosition === null ? null : (saved.rankPosition ?? input.rankPosition ?? null),
+  };
 }
 
 // The link to the rate page for an album.

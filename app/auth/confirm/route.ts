@@ -21,5 +21,5 @@ export async function GET(request: NextRequest) {
       : { error: new Error("missing code") };
 
   // If it fails, the email is usually still confirmed, so they can just log in.
-  return NextResponse.redirect(new URL(error ? "/login" : "/discover", origin));
+  return NextResponse.redirect(new URL(error ? "/login" : "/home", origin));
 }

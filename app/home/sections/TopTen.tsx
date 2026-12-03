@@ -4,27 +4,30 @@ import { useState } from "react";
 import StarRating from "../../components/StarRating";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { genreCounts } from "@/lib/ratingStats";
+import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
 import styles from "../home.module.css";
 
 const TOP = 10;
+// the chip that shows every album, whatever the genre
+const ALL = "all";
 
 type TopTenProps = {
   ratings: Rating[];
 };
 
-// The user's best rated albums in one genre at a time.
+// The user's top albums overall or in one genre, in their own ranked order.
 export default function TopTen({ ratings }: TopTenProps) {
-  const genres = genreCounts(ratings).map((g) => g.genre);
+  const genres = [ALL, ...genreCounts(ratings).map((g) => g.genre)];
   const [picked, setPicked] = useState<string | null>(null);
-  if (genres.length === 0) return null;
+  if (ratings.length === 0) return null;
 
-  // the first genre until one is tapped, or if the tapped one is gone
-  const genre = picked && genres.includes(picked) ? picked : genres[0];
-  // best rated first, newest first when the stars are the same
+  // "all" until a genre is tapped, or if the tapped one is gone
+  const genre = picked && genres.includes(picked) ? picked : ALL;
+  // most stars first, then the order from "which did you like more?"
   const top = ratings
-    .filter((r) => r.genres?.includes(genre))
-    .sort((a, b) => b.rating - a.rating || b.ratedAt.localeCompare(a.ratedAt))
+    .filter((r) => genre === ALL || r.genres?.includes(genre))
+    .sort(compareRanked)
     .slice(0, TOP);
 
   return (

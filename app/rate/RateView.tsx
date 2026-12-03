@@ -11,7 +11,9 @@ import { placeholderGradient } from "../components/placeholderGradient";
 import { useAlbumSearch } from "../discover/useAlbumSearch";
 import { MAX_STARS, toRatingInput } from "@/lib/ratings";
 import { useRatings } from "@/lib/useRatings";
-import type { Album } from "@/lib/types";
+import { compareRanked, rankedPeers } from "@/lib/ranking";
+import type { Album, Rating } from "@/lib/types";
+import RankStep from "./RankStep";
 import styles from "./rate.module.css";
 
 const MAX_REVIEW = 2000;
@@ -26,6 +28,7 @@ type RateViewProps = {
 };
 
 // Step 1: find an album. Step 2: give it stars and write about it.
+// Step 3: "which did you like more?" to place it in the user's ranking.
 export default function RateView({ initialAlbum, initialQuery, initialGenres }: RateViewProps) {
   const [album, setAlbum] = useState<Album | null>(initialAlbum);
   const [query, setQuery] = useState(initialQuery);
@@ -34,6 +37,8 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
   const [draft, setDraft] = useState<{ stars?: number; review?: string }>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // the albums to compare against while the ranking questions are showing
+  const [ranking, setRanking] = useState<Rating[] | null>(null);
 
   const { ratings, rate, saveFailed } = useRatings();
   const { albums: results, status } = useAlbumSearch(query);
@@ -53,17 +58,43 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
     setAlbum(next);
     setDraft({});
     setSaved(false);
+    setRanking(null);
   }
 
-  async function save() {
+  // Pressing save: ask the ranking questions first, unless there's
+  // nothing to compare with or the album already has its place.
+  function save() {
     if (!album || stars === 0) return;
+    if (existing && existing.rating === stars && existing.rankPosition != null) {
+      finish(existing.rankPosition);
+      return;
+    }
+    const peers = rankedPeers(ratings, stars, album.id);
+    if (peers.length === 0) finish(0);
+    else setRanking(peers);
+  }
+
+  // rankPosition is null when ranking was skipped
+  async function finish(rankPosition: number | null) {
+    if (!album) return;
+    setRanking(null);
+    // Skipped with the same stars: keep the old place, it's still right.
+    // Skipped with new stars: null clears the old place, because it was a
+    // place among albums with the old number of stars.
+    const position =
+      rankPosition === null && existing?.rating === stars ? (existing.rankPosition ?? null) : rankPosition;
     setSaving(true);
     // keep genres saved earlier when this album came without any
     const withGenres = album.genres?.length ? album : { ...album, genres: existing?.genres };
-    const ok = await rate(toRatingInput(withGenres, stars, review.trim() || null));
+    const input = toRatingInput(withGenres, stars, review.trim() || null);
+    const ok = await rate({ ...input, rankPosition: position });
     setSaving(false);
     setSaved(ok);
   }
+
+  // where the album landed among all the user's albums, after saving
+  const ordered = [...ratings].sort(compareRanked);
+  const place = album ? ordered.findIndex((r) => r.spotifyAlbumId === album.id) + 1 : 0;
 
   return (
     <PageTransition>
@@ -75,6 +106,11 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
         {saved && album ? (
           <div className={styles.panel} role="status">
             <p className={styles.panelTitle}>saved</p>
+            {place > 0 && (
+              <p className={styles.rankResult}>
+                #{place} <span className={styles.hint}>of {ordered.length}</span>
+              </p>
+            )}
             <p className={styles.hint}>
               {album.title} is on your profile with {stars} {stars === 1 ? "star" : "stars"}
             </p>
@@ -87,6 +123,8 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
               </button>
             </div>
           </div>
+        ) : album && ranking ? (
+          <RankStep album={album} stars={stars} peers={ranking} onDone={finish} />
         ) : album ? (
           <>
             <section className={styles.picked}>

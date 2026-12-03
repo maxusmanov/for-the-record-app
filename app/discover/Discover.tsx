@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import SearchBar from "../components/SearchBar";
 import AlbumCard from "../components/AlbumCard";
@@ -15,8 +15,9 @@ import styles from "./page.module.css";
 
 type DiscoverProps = {
   // both come from the server (see page.tsx)
-  albums: Album[];
-  artists: Artist[];
+  // still loading when the page first shows, see TrendingAlbums below
+  albums: Promise<Album[]>;
+  artists: Promise<Artist[]>;
 };
 
 export default function Discover({ albums, artists }: DiscoverProps) {
@@ -72,27 +73,12 @@ export default function Discover({ albums, artists }: DiscoverProps) {
         ) : (
           // not typing: show what's popular on Apple Music right now
           <>
-            {albums.length > 0 && (
-              <section className={styles.section}>
-                <h2 className={styles.heading}>trending albums</h2>
-                <div className={styles.row}>
-                  {albums.map((album) => (
-                    <AlbumCard key={album.id} album={album} onSelect={setSelected} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {artists.length > 0 && (
-              <section className={styles.section}>
-                <h2 className={styles.heading}>trending artists</h2>
-                <div className={styles.row}>
-                  {artists.map((artist) => (
-                    <ArtistCard key={artist.id} artist={artist} />
-                  ))}
-                </div>
-              </section>
-            )}
+            <Suspense fallback={<RowLoading title="trending albums" />}>
+              <TrendingAlbums albums={albums} onSelect={setSelected} />
+            </Suspense>
+            <Suspense fallback={<RowLoading title="trending artists" />}>
+              <TrendingArtists artists={artists} />
+            </Suspense>
           </>
         )}
       </main>
@@ -104,5 +90,46 @@ export default function Discover({ albums, artists }: DiscoverProps) {
       />
       <BottomNav active="search" />
     </PageTransition>
+  );
+}
+
+// The rows below wait for their chart with use(): until it arrives, the
+// Suspense around them shows RowLoading instead.
+function TrendingAlbums({ albums, onSelect }: { albums: Promise<Album[]>; onSelect: (album: Album) => void }) {
+  const list = use(albums);
+  if (list.length === 0) return null;
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.heading}>trending albums</h2>
+      <div className={styles.row}>
+        {list.map((album) => (
+          <AlbumCard key={album.id} album={album} onSelect={onSelect} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TrendingArtists({ artists }: { artists: Promise<Artist[]> }) {
+  const list = use(artists);
+  if (list.length === 0) return null;
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.heading}>trending artists</h2>
+      <div className={styles.row}>
+        {list.map((artist) => (
+          <ArtistCard key={artist.id} artist={artist} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RowLoading({ title }: { title: string }) {
+  return (
+    <section className={styles.section} aria-busy="true">
+      <h2 className={styles.heading}>{title}</h2>
+      <p className={styles.message}>loading…</p>
+    </section>
   );
 }

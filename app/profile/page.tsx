@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import PageLoading from "../components/PageLoading";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ProfileView from "./ProfileView";
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageLoading active="you" />}>
       <Gate />
     </Suspense>
   );
