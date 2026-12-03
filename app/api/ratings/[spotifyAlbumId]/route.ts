@@ -156,12 +156,17 @@ export async function POST(
   // Until the genres and rank_position columns are added to the ratings table
   // (see supabase/migrations), the database rejects them, so save the rating
   // without them instead of failing.
+  // Same if the database has these columns but a different shape, like a
+  // whole-number rank_position: the stars and review matter more.
   const sentExtras = genres !== null || rankPosition !== null;
-  if (error && sentExtras && isMissingColumn(error)) {
+  if (error && sentExtras && (isMissingColumn(error) || isRejectedValue(error))) {
+    console.warn("POST /api/ratings: saved without genres/rank_position", error.message);
     ({ data, error } = await save(base));
   }
 
   if (error) {
+    // the real reason, in the server log only (the browser gets a plain message)
+    console.error("POST /api/ratings: could not save", { code: error.code, message: error.message, details: error.details });
     return apiError(500, "DATABASE_ERROR", "Could not save rating.");
   }
 
@@ -184,6 +189,12 @@ function cleanGenres(value: unknown): string[] | null {
     .filter((g) => g.length > 0 && g.length <= 50);
   const unique = [...new Set(names)].slice(0, 10);
   return unique.length ? unique : null;
+}
+
+// The database refused a value: a rule on the column (23514) or the wrong
+// type, like a decimal for a whole-number column (22P02).
+function isRejectedValue(error: { code?: string }) {
+  return error.code === "23514" || error.code === "22P02";
 }
 
 // The database's answer when a column doesn't exist (yet).

@@ -20,7 +20,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     .delete()
     .eq("id", id)
     // someone else's comment matches nothing, so it isn't deleted
-    .eq("user_id", user.id)
+    .eq("commenter_id", user.id)
     .select("id");
 
   if (isMissingTable(error)) {
@@ -28,7 +28,10 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   }
   // 22P02: not a valid id
   if (error?.code === "22P02") return apiError(404, "COMMENT_NOT_FOUND", "No such comment of yours.");
-  if (error) return apiError(500, "DATABASE_ERROR", "Could not delete comment.");
+  if (error) {
+    console.error("DELETE /api/comments failed", { code: error.code, message: error.message });
+    return apiError(500, "DATABASE_ERROR", "Could not delete comment.");
+  }
   if (!data || data.length === 0) {
     return apiError(404, "COMMENT_NOT_FOUND", "No such comment of yours.");
   }

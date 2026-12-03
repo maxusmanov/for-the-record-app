@@ -33,16 +33,17 @@ create policy "users can unfollow as themselves"
   on public.follows for delete to authenticated
   using (follower_id = auth.uid());
 
--- 3. Comments on a rating or review.
+-- 3. Comments on a rating or review (column names as Varsha built it:
+--    review_id = the rating, commenter_id = who wrote it, content = the text).
 create table if not exists public.comments (
-  id         uuid primary key default gen_random_uuid(),
-  rating_id  uuid not null references public.ratings(id) on delete cascade,
-  user_id    uuid not null references public.profiles(id) on delete cascade,
-  body       text not null check (char_length(btrim(body)) between 1 and 500),
-  created_at timestamptz not null default now()
+  id           uuid primary key default gen_random_uuid(),
+  review_id    uuid not null references public.ratings(id) on delete cascade,
+  commenter_id uuid not null references public.profiles(id) on delete cascade,
+  content      text not null check (char_length(btrim(content)) between 1 and 500),
+  created_at   timestamptz not null default now()
 );
 
-create index if not exists comments_rating_id_idx on public.comments (rating_id, created_at);
+create index if not exists comments_review_id_idx on public.comments (review_id, created_at);
 
 alter table public.comments enable row level security;
 
@@ -52,9 +53,9 @@ create policy "logged in users can read comments"
 
 create policy "users can comment as themselves"
   on public.comments for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (commenter_id = auth.uid());
 
 -- only the person who wrote a comment can delete it (no editing)
 create policy "users can delete their own comments"
   on public.comments for delete to authenticated
-  using (user_id = auth.uid());
+  using (commenter_id = auth.uid());

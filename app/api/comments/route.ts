@@ -6,7 +6,10 @@ import { isMissingTable } from "@/lib/api/missing";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_LENGTH = 500;
 
-type CommentRow = { id: string; user_id: string; body: string; created_at: string };
+// The comments table (made by Varsha) calls the rating "review_id", the
+// writer "commenter_id" and the text "content".
+type CommentRow = { id: string; commenter_id: string; content: string; created_at: string };
+const COLUMNS = "id, commenter_id, content, created_at";
 
 // GET /api/comments?ratingId=<rating id>
 // The comments on one rating or review, oldest first. Example item:
@@ -27,15 +30,18 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase
     .from("comments")
-    .select("id, user_id, body, created_at")
-    .eq("rating_id", ratingId)
+    .select(COLUMNS)
+    .eq("review_id", ratingId)
     .order("created_at", { ascending: true })
     .limit(200);
 
   if (isMissingTable(error)) {
     return apiError(503, "COMMENTS_NOT_READY", "Comments aren't set up in the database yet.");
   }
-  if (error) return apiError(500, "DATABASE_ERROR", "Could not load comments.");
+  if (error) {
+    console.error("GET /api/comments failed", { code: error.code, message: error.message });
+    return apiError(500, "DATABASE_ERROR", "Could not load comments.");
+  }
 
   const rows = (data ?? []) as CommentRow[];
   return NextResponse.json({ comments: await withAuthors(supabase, rows, user.id) });
@@ -65,8 +71,8 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase
     .from("comments")
     // always the logged in user, never an id from the request
-    .insert({ rating_id: ratingId, user_id: user.id, body: text })
-    .select("id, user_id, body, created_at")
+    .insert({ review_id: ratingId, commenter_id: user.id, content: text })
+    .select(COLUMNS)
     .single();
 
   if (isMissingTable(error)) {
@@ -74,7 +80,10 @@ export async function POST(request: NextRequest) {
   }
   // 23503: the rating doesn't exist (or was deleted)
   if (error?.code === "23503") return apiError(404, "RATING_NOT_FOUND", "That rating doesn't exist.");
-  if (error || !data) return apiError(500, "DATABASE_ERROR", "Could not post comment.");
+  if (error || !data) {
+    console.error("POST /api/comments failed", { code: error?.code, message: error?.message });
+    return apiError(500, "DATABASE_ERROR", "Could not post comment.");
+  }
 
   const [comment] = await withAuthors(supabase, [data as CommentRow], user.id);
   return NextResponse.json({ comment }, { status: 201 });
@@ -87,19 +96,19 @@ async function withAuthors(
   rows: CommentRow[],
   viewerId: string,
 ) {
-  const ids = [...new Set(rows.map((r) => r.user_id))];
+  const ids = [...new Set(rows.map((r) => r.commenter_id))];
   const { data: profiles } = ids.length
     ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids)
     : { data: [] };
   const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
 
   return rows.map((r) => {
-    const p = byId.get(r.user_id);
+    const p = byId.get(r.commenter_id);
     return {
       id: r.id,
-      body: r.body,
+      body: r.content,
       createdAt: r.created_at,
-      mine: r.user_id === viewerId,
+      mine: r.commenter_id === viewerId,
       author: p ? { username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url } : null,
     };
   });
