@@ -239,3 +239,21 @@
   font-weight: 300;
   color: var(--accent);
 }
+
+/* log out, at the bottom of your own profile */
+.logout {
+  margin-top: 48px;
+  display: flex;
+  justify-content: center;
+}
+
+.logoutButton {
+  padding: 12px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}

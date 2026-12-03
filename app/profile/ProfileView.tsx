@@ -11,6 +11,7 @@ import { placeholderGradient } from "../components/placeholderGradient";
 import { useRatings } from "@/lib/useRatings";
 import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
+import { logout } from "../auth/actions";
 import Favorites from "./Favorites";
 import ProfileTop from "./ProfileTop";
 import ReviewList from "./ReviewList";
@@ -136,6 +137,11 @@ export default function ProfileView({ name, username, avatarUrl, followers, foll
             <ReviewList reviews={reviews} author="you" />
           )}
         </section>
+
+        {/* only on your own profile */}
+        <form action={logout} className={styles.logout}>
+          <button type="submit" className={styles.logoutButton}>log out</button>
+        </form>
       </main>
       <BottomNav active="you" />
     </PageTransition>
