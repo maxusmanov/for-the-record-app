@@ -1,6 +1,8 @@
-/* the small button that opens the comments */
+/* the small button that opens the comments, on its own line under
+   whatever comes before it (like the stars) */
 .openButton {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
   margin-top: 10px;
