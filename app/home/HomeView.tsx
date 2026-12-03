@@ -16,13 +16,12 @@ import styles from "./home.module.css";
 
 type HomeViewProps = {
   // all of these come from the server (see page.tsx)
-  userId: string;
   name: string;
   username: string | null;
   trending: Album[];
 };
 
-export default function HomeView({ userId, name, username, trending }: HomeViewProps) {
+export default function HomeView({ name, username, trending }: HomeViewProps) {
   // loaded once here and handed to the sections that need it
   const { ratings, status } = useRatings();
 
@@ -34,7 +33,7 @@ export default function HomeView({ userId, name, username, trending }: HomeViewP
     <RatingsSummary key="summary" ratings={ratings} />,
     <TopGenres key="genres" ratings={ratings} />,
     <TopTen key="top" ratings={ratings} />,
-    <FeaturedReviews key="reviews" userId={userId} ratings={ratings} status={status} />,
+    <FeaturedReviews key="reviews" ratings={ratings} status={status} />,
     <Friends key="friends" />,
   ];
 

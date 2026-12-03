@@ -4,10 +4,10 @@ import type { Album, Rating, RatingInput } from "./types";
 // The team spec says 1 to 5 stars, so change this if that changes.
 export const MAX_STARS = 5;
 
-// Until the /api/ratings endpoints are merged, ratings are saved in this
-// browser only, so the whole flow still works. Once the backend is ready,
-// put NEXT_PUBLIC_MOCK_RATINGS=false in .env.local to use the real API.
-export const USE_MOCK = process.env.NEXT_PUBLIC_MOCK_RATINGS !== "false";
+// Ratings are saved through the real API (Supabase).
+// To test without the backend, put NEXT_PUBLIC_MOCK_RATINGS=true in
+// .env.local and ratings are saved in this browser only.
+export const USE_MOCK = process.env.NEXT_PUBLIC_MOCK_RATINGS === "true";
 const MOCK_KEY = "ftr-mock-ratings";
 
 function readMock(): Rating[] {
@@ -40,18 +40,62 @@ export function toRatingInput(album: Album, stars: number, review?: string | nul
   };
 }
 
+// A rating the way the backend stores it (snake_case, like the database).
+type RatingRow = {
+  id: string;
+  spotify_album_id: string;
+  rating: number;
+  review: string | null;
+  album_name: string | null;
+  artist_name: string | null;
+  album_cover_url: string | null;
+  // only there once the database has a genres column
+  genres?: string[] | null;
+  rated_at: string;
+};
+
+// Only Spotify and Apple covers can be shown (see images in next.config.ts).
+// Anything else, like test data, would crash the page, so it's dropped.
+function allowedCover(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const { protocol, hostname } = new URL(url);
+    const ok = hostname === "i.scdn.co" || hostname.endsWith(".mzstatic.com");
+    return protocol === "https:" && ok ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+// Turns a backend row into the shape the screens use.
+// The backend doesn't keep the release year, so it can be passed in.
+function fromRow(row: RatingRow, releaseYear: string | null = null): Rating {
+  return {
+    id: row.id,
+    spotifyAlbumId: row.spotify_album_id,
+    rating: row.rating,
+    review: row.review,
+    albumName: row.album_name ?? "",
+    artistName: row.artist_name ?? "",
+    coverUrl: allowedCover(row.album_cover_url),
+    releaseYear,
+    ...(row.genres?.length ? { genres: row.genres } : {}),
+    ratedAt: row.rated_at,
+  };
+}
+
 // GET /api/ratings: the logged in user's ratings.
 export async function fetchRatings(): Promise<Rating[]> {
   if (USE_MOCK) return readMock();
 
   const res = await fetch("/api/ratings");
   if (!res.ok) throw new Error("could not load ratings");
-  const data: { ratings?: Rating[] } = await res.json();
-  return data.ratings ?? [];
+  const data: { ratings?: RatingRow[] } = await res.json();
+  return (data.ratings ?? []).map((row) => fromRow(row));
 }
 
-// POST /api/ratings for a new rating, PATCH /api/ratings to change one.
-export async function saveRating(input: RatingInput, alreadyRated: boolean): Promise<Rating> {
+// POST /api/ratings/<album id> saves a new rating or changes an old one.
+export async function saveRating(input: RatingInput): Promise<Rating> {
   if (USE_MOCK) {
     const others = readMock().filter((r) => r.spotifyAlbumId !== input.spotifyAlbumId);
     const saved: Rating = { id: input.spotifyAlbumId, ratedAt: new Date().toISOString(), ...input };
@@ -59,22 +103,26 @@ export async function saveRating(input: RatingInput, alreadyRated: boolean): Pro
     return saved;
   }
 
-  const send = (method: "POST" | "PATCH") =>
-    fetch("/api/ratings", {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
-        method === "PATCH" ? { spotifyAlbumId: input.spotifyAlbumId, rating: input.rating } : input,
-      ),
-    });
-
-  let res = await send(alreadyRated ? "PATCH" : "POST");
-  // already rated on another device or tab: change it instead
-  if (res.status === 409) res = await send("PATCH");
+  const res = await fetch(`/api/ratings/${encodeURIComponent(input.spotifyAlbumId)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      rating: input.rating,
+      review: input.review ?? null,
+      album_name: input.albumName,
+      artist_name: input.artistName,
+      album_cover_url: input.coverUrl,
+      // left out when there are none, so saved genres aren't erased
+      ...(input.genres?.length ? { genres: input.genres } : {}),
+    }),
+  });
   if (!res.ok) throw new Error("could not save rating");
 
-  const data: { rating: Rating } = await res.json();
-  return data.rating;
+  const data: { rating: RatingRow } = await res.json();
+  const saved = fromRow(data.rating, input.releaseYear);
+  // Until the database has a genres column it doesn't send them back,
+  // so keep the ones we sent for this session.
+  return saved.genres || !input.genres?.length ? saved : { ...saved, genres: input.genres };
 }
 
 // The link to the rate page for an album.

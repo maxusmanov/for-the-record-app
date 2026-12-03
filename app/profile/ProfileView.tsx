@@ -43,6 +43,8 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
       coverUrl: r.coverUrl,
       releaseYear: r.releaseYear,
       genres: r.genres,
+      // send the review back too, or the backend would erase it
+      review: r.review,
     });
   }
 
@@ -72,6 +74,9 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
             </div>
           ))}
         </dl>
+
+        {/* favorites first, so they're the first albums people see */}
+        <Favorites ratings={sorted} />
 
         <section className={styles.section}>
           <h2 className={styles.heading}>rated albums</h2>
@@ -123,8 +128,6 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
             </p>
           )}
         </section>
-
-        <Favorites ratings={sorted} />
 
         <section className={styles.section}>
           <h2 className={styles.heading}>reviews</h2>

@@ -31,7 +31,6 @@ async function Gate() {
 
   return (
     <HomeView
-      userId={data.claims.sub}
       name={profile?.display_name ?? data.claims.email ?? ""}
       username={profile?.username ?? null}
       trending={albums}
