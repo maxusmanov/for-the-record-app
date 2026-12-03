@@ -30,9 +30,10 @@ type FeedItem = {
 type Feed =
   | { status: "loading" }
   | { status: "not-ready" | "error" }
-  | { status: "ready"; following: number; items: FeedItem[] };
+  | { status: "ready"; friends: number; following: number; items: FeedItem[] };
 
-// What the people you follow rated lately, from GET /api/feed.
+// What your friends rated lately, from GET /api/feed.
+// Friends = people you follow who follow you back.
 export default function Friends() {
   const [feed, setFeed] = useState<Feed>({ status: "loading" });
 
@@ -42,7 +43,7 @@ export default function Friends() {
       .then(async (res) => {
         if (res.status === 503) return { status: "not-ready" } as const;
         if (!res.ok) throw new Error("feed failed");
-        const data: { following: number; items: FeedItem[] } = await res.json();
+        const data: { friends: number; following: number; items: FeedItem[] } = await res.json();
         return { status: "ready", ...data } as const;
       })
       .then((next) => {
@@ -73,10 +74,21 @@ export default function Friends() {
       {feed.status === "ready" && feed.items.length === 0 && (
         <div className={styles.empty}>
           <p className={styles.emptyTitle}>
-            {feed.following === 0 ? "you're not following anyone yet" : "your friends haven't rated anything yet"}
+            {feed.friends > 0
+              ? "your friends haven't rated anything yet"
+              : feed.following > 0
+                ? "no friends yet"
+                : "you're not following anyone yet"}
           </p>
           <p className={styles.emptyHint}>
-            <Link href="/discover" className={styles.link}>search with @</Link> to find people to follow
+            {feed.friends > 0 ? (
+              "check back soon"
+            ) : (
+              <>
+                friends are people who follow you back.{" "}
+                <Link href="/discover" className={styles.link}>search with @</Link> to find people
+              </>
+            )}
           </p>
         </div>
       )}

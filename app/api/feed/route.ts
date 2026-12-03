@@ -7,9 +7,10 @@ const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 30;
 
 // GET /api/feed?limit=10
-// The latest ratings from people the logged in user follows, newest first.
+// The latest ratings from the logged in user's friends, newest first.
+// Friends = people you follow who also follow you back.
 // Each item has the album's average across everyone, for "hot takes":
-// { "following": 3, "items": [{ "id": "…", "spotifyAlbumId": "…", "rating": 2,
+// { "friends": 3, "items": [{ "id": "…", "spotifyAlbumId": "…", "rating": 2,
 //   "review": "…", "albumName": "Blonde", "artistName": "Frank Ocean",
 //   "coverUrl": "…", "ratedAt": "…", "average": 4.6,
 //   "author": { "username": "maya", "displayName": "Maya", "avatarUrl": null } }] }
@@ -24,19 +25,24 @@ export async function GET(request: NextRequest) {
   const asked = Number(request.nextUrl.searchParams.get("limit"));
   const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, MAX_LIMIT) : DEFAULT_LIMIT;
 
-  // 1. Who this user follows.
-  const { data: follows, error: followsError } = await supabase
-    .from("follows")
-    .select("following_id")
-    .eq("follower_id", user.id);
+  // 1. Friends: who this user follows, and who follows them, both at once.
+  const [iFollow, followMe] = await Promise.all([
+    supabase.from("follows").select("following_id").eq("follower_id", user.id),
+    supabase.from("follows").select("follower_id").eq("following_id", user.id),
+  ]);
 
-  if (isMissingTable(followsError)) {
+  if (isMissingTable(iFollow.error)) {
     return apiError(503, "FEED_NOT_READY", "Following isn't set up in the database yet.");
   }
-  if (followsError) return apiError(500, "DATABASE_ERROR", "Could not load the feed.");
+  if (iFollow.error || followMe.error) {
+    return apiError(500, "DATABASE_ERROR", "Could not load the feed.");
+  }
 
-  const ids = (follows ?? []).map((f) => f.following_id);
-  if (ids.length === 0) return NextResponse.json({ following: 0, items: [] });
+  // only people on both lists
+  const followsBack = new Set((followMe.data ?? []).map((f) => f.follower_id));
+  const ids = (iFollow.data ?? []).map((f) => f.following_id).filter((id) => followsBack.has(id));
+  const following = iFollow.data?.length ?? 0;
+  if (ids.length === 0) return NextResponse.json({ friends: 0, following, items: [] });
 
   // 2. Their latest ratings.
   const { data: rows, error } = await supabase
@@ -71,7 +77,8 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    following: ids.length,
+    friends: ids.length,
+    following,
     items: ratings.map((r) => {
       const p = people.get(r.user_id);
       const s = sums.get(r.spotify_album_id);

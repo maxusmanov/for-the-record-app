@@ -55,6 +55,7 @@ export default function UserProfileView({ name, username, avatarUrl, ratings, fo
           <FollowButton
             username={username}
             isFollowing={follows.isFollowing}
+            followsYou={follows.followsYou}
             available={follows.available}
             onChange={setFollowers}
           />

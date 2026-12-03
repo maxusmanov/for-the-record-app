@@ -8,7 +8,8 @@ type Params = { params: Promise<{ username: string }> };
 
 // POST /api/users/<username>/follow    follow them
 // DELETE /api/users/<username>/follow  unfollow them
-// Both answer with the new numbers: { followers, following, isFollowing }.
+// Both answer with the new numbers: { followers, following, isFollowing, followsYou }.
+// isFollowing and followsYou both true means you're friends.
 export async function POST(_request: NextRequest, { params }: Params) {
   return change(params, "follow");
 }
@@ -70,5 +71,6 @@ async function change(params: Params["params"], action: "follow" | "unfollow") {
     followers: stats.followers,
     following: stats.following,
     isFollowing: stats.isFollowing,
+    followsYou: stats.followsYou,
   });
 }
