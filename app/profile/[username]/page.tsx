@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fromRow, type RatingRow } from "@/lib/ratings";
 import { followStats } from "@/lib/follows";
+import { fetchAll } from "@/lib/api/fetchAll";
 import PageLoading from "../../components/PageLoading";
 import UserProfileView from "./UserProfileView";
 
@@ -35,7 +36,16 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
   if (profile.id === data.claims.sub) redirect("/profile");
 
   const [{ data: rows }, follows] = await Promise.all([
-    supabase.from("ratings").select("*").eq("user_id", profile.id),
+    // all their ratings, page by page (one request stops at 1000 rows)
+    fetchAll<RatingRow>((from, to) =>
+      supabase
+        .from("ratings")
+        .select("*")
+        .eq("user_id", profile.id)
+        .order("rated_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     followStats(supabase, profile.id, data.claims.sub),
   ]);
 

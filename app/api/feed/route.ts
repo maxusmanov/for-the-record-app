@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/errors";
 import { isMissingTable } from "@/lib/api/missing";
+import { fetchAll } from "@/lib/api/fetchAll";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 30;
@@ -62,8 +63,17 @@ export async function GET(request: NextRequest) {
     authorIds.length
       ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", authorIds)
       : Promise.resolve({ data: [] as { id: string; username: string; display_name: string | null; avatar_url: string | null }[] }),
+    // every rating of these albums for the averages, page by page, so a
+    // popular album's average isn't cut off at 1000 ratings
     albumIds.length
-      ? supabase.from("ratings").select("spotify_album_id, rating").in("spotify_album_id", albumIds)
+      ? fetchAll<{ spotify_album_id: string; rating: number }>((from, to) =>
+          supabase
+            .from("ratings")
+            .select("id, spotify_album_id, rating")
+            .in("spotify_album_id", albumIds)
+            .order("id")
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] as { spotify_album_id: string; rating: number }[] }),
   ]);
 
