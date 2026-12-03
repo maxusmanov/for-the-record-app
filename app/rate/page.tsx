@@ -22,10 +22,14 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/rate">["search
   // The link can carry an album (from the album sheet) or a search to start with.
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
+  const album = albumFromParams(params);
 
+  // Next.js keeps this page alive between visits, so a link for a different
+  // album would otherwise show the old album. A new key starts it fresh.
   return (
     <RateView
-      initialAlbum={albumFromParams(params)}
+      key={`${album?.id ?? ""}|${q}`}
+      initialAlbum={album}
       initialQuery={q}
       initialGenres={genresFromParams(params)}
     />
