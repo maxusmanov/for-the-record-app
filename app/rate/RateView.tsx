@@ -74,14 +74,20 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
     else setRanking(peers);
   }
 
+  // rankPosition is null when ranking was skipped
   async function finish(rankPosition: number | null) {
     if (!album) return;
     setRanking(null);
+    // Skipped with the same stars: keep the old place, it's still right.
+    // Skipped with new stars: null clears the old place, because it was a
+    // place among albums with the old number of stars.
+    const position =
+      rankPosition === null && existing?.rating === stars ? (existing.rankPosition ?? null) : rankPosition;
     setSaving(true);
     // keep genres saved earlier when this album came without any
     const withGenres = album.genres?.length ? album : { ...album, genres: existing?.genres };
     const input = toRatingInput(withGenres, stars, review.trim() || null);
-    const ok = await rate({ ...input, rankPosition });
+    const ok = await rate({ ...input, rankPosition: position });
     setSaving(false);
     setSaved(ok);
   }

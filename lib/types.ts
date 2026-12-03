@@ -38,7 +38,8 @@ export type RatingInput = {
   // Older ratings don't have this.
   genres?: string[];
   // place in the user's ranking among albums with the same stars, higher is
-  // better (see lib/ranking.ts). Missing for albums that were never ranked.
+  // better (see lib/ranking.ts). null = not ranked. When saving, leaving it
+  // out keeps the saved position and null clears it.
   rankPosition?: number | null;
 };
 

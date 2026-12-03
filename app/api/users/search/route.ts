@@ -30,22 +30,27 @@ export async function GET(request: NextRequest) {
   }
 
   // "_" means "any one letter" in a LIKE search, so escape it
-  const pattern = `%${q.replace(/_/g, "\\_")}%`;
+  const escaped = q.replace(/_/g, "\\_");
+  const columns = "username, display_name, avatar_url";
+  const profiles = () => supabase.from("profiles").select(columns);
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("username, display_name, avatar_url")
-    .ilike("username", pattern)
-    .limit(50);
+  // Three searches, best first, each limited on its own. The exact username
+  // is its own query, so a long list of similar names can never push it out.
+  const [exact, startsWith, contains] = await Promise.all([
+    profiles().eq("username", q).limit(1),
+    profiles().ilike("username", `${escaped}%`).order("username").limit(MAX_RESULTS),
+    profiles().ilike("username", `%${escaped}%`).order("username").limit(MAX_RESULTS),
+  ]);
 
+  const error = exact.error ?? startsWith.error ?? contains.error;
   if (error) {
     return apiError(500, "DATABASE_ERROR", "Could not search users.");
   }
 
-  const closeness = (username: string) => (username === q ? 0 : username.startsWith(q) ? 1 : 2);
-
-  const users = (data ?? [])
-    .sort((a, b) => closeness(a.username) - closeness(b.username) || a.username.localeCompare(b.username))
+  // exact match, then names starting with the text, then the rest, no repeats
+  const seen = new Set<string>();
+  const users = [...(exact.data ?? []), ...(startsWith.data ?? []), ...(contains.data ?? [])]
+    .filter((p) => !seen.has(p.username) && seen.add(p.username))
     .slice(0, MAX_RESULTS)
     .map((p) => ({
       username: p.username,
