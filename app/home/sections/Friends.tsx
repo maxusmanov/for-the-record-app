@@ -1,51 +1,144 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import StarRating from "../../components/StarRating";
+import { CommentsButton } from "../../components/Comments";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { rateHref } from "@/lib/ratings";
-import { sampleFriends } from "./sampleFriends";
+import { timeAgo } from "@/lib/timeAgo";
 import styles from "../home.module.css";
 
 // a friend's rating this far from the album's average counts as a hot take
 const HOT_TAKE_GAP = 2;
 
-// What friends rated lately. Uses SAMPLE DATA until there is a friends endpoint.
+// One rating from GET /api/feed
+type FeedItem = {
+  id: string;
+  spotifyAlbumId: string;
+  rating: number;
+  review: string | null;
+  albumName: string | null;
+  artistName: string | null;
+  coverUrl: string | null;
+  ratedAt: string;
+  // everyone's average for the album, null if unknown
+  average: number | null;
+  author: { username: string; displayName: string | null; avatarUrl: string | null } | null;
+};
+
+type Feed =
+  | { status: "loading" }
+  | { status: "not-ready" | "error" }
+  | { status: "ready"; following: number; items: FeedItem[] };
+
+// What the people you follow rated lately, from GET /api/feed.
 export default function Friends() {
+  const [feed, setFeed] = useState<Feed>({ status: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/feed")
+      .then(async (res) => {
+        if (res.status === 503) return { status: "not-ready" } as const;
+        if (!res.ok) throw new Error("feed failed");
+        const data: { following: number; items: FeedItem[] } = await res.json();
+        return { status: "ready", ...data } as const;
+      })
+      .then((next) => {
+        if (!cancelled) setFeed(next);
+      })
+      .catch(() => {
+        if (!cancelled) setFeed({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <section className={styles.section}>
       <h2 className={styles.heading}>friends</h2>
-      <ul className={styles.list}>
-        {sampleFriends.map((f) => {
-          const hotTake = Math.abs(f.rating - f.average) >= HOT_TAKE_GAP;
-          return (
-            <li key={f.id} className={styles.card}>
-              <div className={styles.byline}>
-                <div className={styles.friend}>
-                  <span className={styles.avatar} style={{ background: placeholderGradient(f.username) }} aria-hidden="true">
-                    {f.name.charAt(0)}
-                  </span>
-                  <span className={styles.reviewer}>{f.name}</span>
+
+      {feed.status === "loading" && <p className={styles.message}>loading…</p>}
+      {feed.status === "error" && (
+        <p className={styles.message} role="alert">could not load what your friends rated</p>
+      )}
+      {feed.status === "not-ready" && (
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>friends are coming soon</p>
+          <p className={styles.emptyHint}>following isn&apos;t switched on in the database yet</p>
+        </div>
+      )}
+      {feed.status === "ready" && feed.items.length === 0 && (
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>
+            {feed.following === 0 ? "you're not following anyone yet" : "your friends haven't rated anything yet"}
+          </p>
+          <p className={styles.emptyHint}>
+            <Link href="/discover" className={styles.link}>search with @</Link> to find people to follow
+          </p>
+        </div>
+      )}
+
+      {feed.status === "ready" && feed.items.length > 0 && (
+        <ul className={styles.list}>
+          {feed.items.map((f) => {
+            const name = f.author?.displayName || f.author?.username || "a listener";
+            const albumName = f.albumName ?? "unknown album";
+            const hotTake = f.average !== null && Math.abs(f.rating - f.average) >= HOT_TAKE_GAP;
+            return (
+              <li key={f.id} className={styles.card}>
+                <div className={styles.byline}>
+                  <div className={styles.friend}>
+                    <span
+                      className={styles.avatar}
+                      style={{ background: placeholderGradient(f.author?.username ?? name) }}
+                      aria-hidden="true"
+                    >
+                      {name.charAt(0)}
+                    </span>
+                    {f.author ? (
+                      <Link href={`/profile/${f.author.username}`} className={styles.reviewer}>
+                        {name}
+                      </Link>
+                    ) : (
+                      <span className={styles.reviewer}>{name}</span>
+                    )}
+                  </div>
+                  <span className={styles.meta}>{timeAgo(f.ratedAt)}</span>
                 </div>
-                <span className={styles.meta}>{f.when}</span>
-              </div>
 
-              <p className={styles.albumName}>{f.album.title}</p>
-              <p className={styles.albumArtist}>{f.album.artist}</p>
-              <div className={styles.ratingRow}>
-                <StarRating value={f.rating} />
-                <span className={styles.meta}>avg {f.average.toFixed(1)}</span>
-                {hotTake && <span className={styles.hotTake}>hot take</span>}
-              </div>
-              {f.review && <p className={styles.reviewText}>{f.review}</p>}
+                <p className={styles.albumName}>{albumName}</p>
+                <p className={styles.albumArtist}>{f.artistName}</p>
+                <div className={styles.ratingRow}>
+                  <StarRating value={f.rating} />
+                  {f.average !== null && <span className={styles.meta}>avg {f.average.toFixed(1)}</span>}
+                  {hotTake && <span className={styles.hotTake}>hot take</span>}
+                </div>
+                {f.review && <p className={styles.reviewText}>{f.review}</p>}
 
-              {hotTake && (
-                <Link href={rateHref(f.album)} transitionTypes={["nav-forward"]} className={styles.pill}>
-                  what do you think?
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                <CommentsButton ratingId={f.id} about={`${name} on ${albumName}`} />
+                {hotTake && (
+                  <Link
+                    href={rateHref({
+                      id: f.spotifyAlbumId,
+                      title: albumName,
+                      artist: f.artistName ?? "",
+                      coverUrl: f.coverUrl ?? undefined,
+                      source: "spotify",
+                    })}
+                    transitionTypes={["nav-forward"]}
+                    className={styles.pill}
+                  >
+                    what do you think?
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

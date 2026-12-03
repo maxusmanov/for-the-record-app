@@ -1,6 +1,6 @@
 import { MAX_STARS } from "@/lib/ratings";
 import type { Rating } from "@/lib/types";
-import styles from "../home.module.css";
+import styles from "./RatingsSummary.module.css";
 
 type RatingsSummaryProps = {
   ratings: Rating[];

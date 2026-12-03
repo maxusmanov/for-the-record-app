@@ -1,0 +1,30 @@
+.button {
+  margin-top: 16px;
+  min-width: 130px;
+  padding: 10px 24px;
+  border: 1px solid white;
+  border-radius: 999px;
+  background: white;
+  color: black;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* already following: quieter outline style */
+.following {
+  background: transparent;
+  color: white;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #ff8a8a;
+}

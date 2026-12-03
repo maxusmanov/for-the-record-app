@@ -1,0 +1,105 @@
+/* moved from app/home/home.module.css with the widget */
+
+.section {
+  margin-top: 32px;
+}
+
+.heading {
+  font-size: 20px;
+  font-weight: 300;
+  margin-bottom: 14px;
+}
+
+/* frosted glass card */
+.card {
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* the "your ratings" card */
+.summaryTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bigNumber {
+  font-size: 44px;
+  font-weight: 200;
+  line-height: 1;
+}
+
+.summaryAverage {
+  text-align: right;
+}
+
+.averageValue {
+  font-size: 22px;
+  font-weight: 300;
+}
+
+/* rows of label, pink bar and count */
+.bars {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summaryTop + .bars {
+  margin-top: 16px;
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.barLabel {
+  width: 32px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.barTrack {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.barCount {
+  min-width: 24px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* read by screen readers only */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -177,6 +177,21 @@ export default function RateView({ initialAlbum, initialQuery, initialGenres }: 
               {saving ? "saving…" : existing ? "update" : "save"}
             </button>
             {stars === 0 && <p className={styles.hint}>pick a star rating to save</p>}
+            {/* already placed: let them move it without changing the stars */}
+            {existing &&
+              existing.rating === stars &&
+              existing.rankPosition != null &&
+              rankedPeers(ratings, stars, album.id).length > 0 && (
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  style={{ marginTop: 12 }}
+                  onClick={() => setRanking(rankedPeers(ratings, stars, album.id))}
+                  disabled={saving}
+                >
+                  re-rank it
+                </button>
+              )}
           </>
         ) : (
           <>

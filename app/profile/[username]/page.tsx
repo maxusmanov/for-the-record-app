@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fromRow, type RatingRow } from "@/lib/ratings";
+import { followStats } from "@/lib/follows";
 import PageLoading from "../../components/PageLoading";
 import UserProfileView from "./UserProfileView";
 
@@ -33,10 +34,10 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
   // your own username goes to your own profile, where you can edit things
   if (profile.id === data.claims.sub) redirect("/profile");
 
-  const { data: rows } = await supabase
-    .from("ratings")
-    .select("*")
-    .eq("user_id", profile.id);
+  const [{ data: rows }, follows] = await Promise.all([
+    supabase.from("ratings").select("*").eq("user_id", profile.id),
+    followStats(supabase, profile.id, data.claims.sub),
+  ]);
 
   return (
     <UserProfileView
@@ -45,6 +46,7 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
       avatarUrl={profile.avatar_url}
       // the user id stays on the server, only the ratings are sent
       ratings={((rows ?? []) as RatingRow[]).map((row) => fromRow(row))}
+      follows={follows}
     />
   );
 }
