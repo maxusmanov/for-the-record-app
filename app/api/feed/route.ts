@@ -6,6 +6,8 @@ import { fetchAll } from "@/lib/api/fetchAll";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 30;
+// friends per ratings request, so the list of ids in the URL stays short
+const FRIENDS_PER_REQUEST = 200;
 
 // GET /api/feed?limit=10
 // The latest ratings from the logged in user's friends, newest first.
@@ -27,9 +29,25 @@ export async function GET(request: NextRequest) {
   const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, MAX_LIMIT) : DEFAULT_LIMIT;
 
   // 1. Friends: who this user follows, and who follows them, both at once.
+  //    Both lists are loaded page by page, so nobody is left out past
+  //    Supabase's 1000-row limit.
   const [iFollow, followMe] = await Promise.all([
-    supabase.from("follows").select("following_id").eq("follower_id", user.id),
-    supabase.from("follows").select("follower_id").eq("following_id", user.id),
+    fetchAll<{ following_id: string }>((from, to) =>
+      supabase
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", user.id)
+        .order("following_id")
+        .range(from, to),
+    ),
+    fetchAll<{ follower_id: string }>((from, to) =>
+      supabase
+        .from("follows")
+        .select("follower_id")
+        .eq("following_id", user.id)
+        .order("follower_id")
+        .range(from, to),
+    ),
   ]);
 
   if (isMissingTable(iFollow.error)) {
@@ -45,16 +63,32 @@ export async function GET(request: NextRequest) {
   const following = iFollow.data?.length ?? 0;
   if (ids.length === 0) return NextResponse.json({ friends: 0, following, items: [] });
 
-  // 2. Their latest ratings.
-  const { data: rows, error } = await supabase
-    .from("ratings")
-    .select("id, user_id, spotify_album_id, rating, review, album_name, artist_name, album_cover_url, rated_at")
-    .in("user_id", ids)
-    .order("rated_at", { ascending: false })
-    .limit(limit);
+  // 2. Their latest ratings. With lots of friends, all their ids in one
+  //    request would make the URL too long, so ask in groups: the newest
+  //    `limit` from each group, then the newest `limit` of all of those.
+  //    That's the same answer as one big query.
+  const groups: string[][] = [];
+  for (let i = 0; i < ids.length; i += FRIENDS_PER_REQUEST) {
+    groups.push(ids.slice(i, i + FRIENDS_PER_REQUEST));
+  }
+  const answers = await Promise.all(
+    groups.map((group) =>
+      supabase
+        .from("ratings")
+        .select("id, user_id, spotify_album_id, rating, review, album_name, artist_name, album_cover_url, rated_at")
+        .in("user_id", group)
+        .order("rated_at", { ascending: false })
+        .limit(limit),
+    ),
+  );
 
-  if (error) return apiError(500, "DATABASE_ERROR", "Could not load the feed.");
-  const ratings = rows ?? [];
+  if (answers.some((a) => a.error)) {
+    return apiError(500, "DATABASE_ERROR", "Could not load the feed.");
+  }
+  const ratings = answers
+    .flatMap((a) => a.data ?? [])
+    .sort((a, b) => b.rated_at.localeCompare(a.rated_at))
+    .slice(0, limit);
 
   // 3. Names, and every rating of these albums for the averages, both at once.
   const albumIds = [...new Set(ratings.map((r) => r.spotify_album_id))];
