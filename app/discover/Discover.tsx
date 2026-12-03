@@ -10,6 +10,8 @@ import PageTransition from "../components/PageTransition";
 import type { Album, Artist } from "@/lib/types";
 import AlbumSheet from "./AlbumSheet";
 import { useAlbumSearch } from "./useAlbumSearch";
+import { useUserSearch, type UserResult } from "./useUserSearch";
+import { placeholderGradient } from "../components/placeholderGradient";
 import { useRatings } from "@/lib/useRatings";
 import styles from "./page.module.css";
 
@@ -22,8 +24,12 @@ type DiscoverProps = {
 
 export default function Discover({ albums, artists }: DiscoverProps) {
   const [query, setQuery] = useState("");
-  const { albums: results, status } = useAlbumSearch(query);
   const searching = query.trim() !== "";
+  // starting with @ searches people instead of albums ("@frank" finds the
+  // user frank, not Frank Ocean)
+  const peopleMode = query.trim().startsWith("@");
+  const { albums: results, status } = useAlbumSearch(peopleMode ? "" : query);
+  const { users, status: userStatus } = useUserSearch(peopleMode ? query : "");
   // the album whose details are open in the sheet
   const [selected, setSelected] = useState<Album | null>(null);
   // used to show "you rated it" in the sheet
@@ -42,9 +48,11 @@ export default function Discover({ albums, artists }: DiscoverProps) {
           <span className={`${styles.tab} ${styles.activeTab}`} aria-current="page">discover</span>
         </nav>
 
-        <SearchBar value={query} onChange={setQuery} placeholder="search albums" />
+        <SearchBar value={query} onChange={setQuery} placeholder="search albums, or @ for people" />
 
-        {searching ? (
+        {peopleMode ? (
+          <PeopleResults query={query} users={users} status={userStatus} />
+        ) : searching ? (
           // typing: show Spotify results
           <section className={styles.section} aria-live="polite">
             {status === "loading" && results.length === 0 && (
@@ -130,6 +138,63 @@ function RowLoading({ title }: { title: string }) {
     <section className={styles.section} aria-busy="true">
       <h2 className={styles.heading}>{title}</h2>
       <p className={styles.message}>loading…</p>
+    </section>
+  );
+}
+
+// Search results for people (the search starts with @).
+function PeopleResults({
+  query,
+  users,
+  status,
+}: {
+  query: string;
+  users: UserResult[];
+  status: ReturnType<typeof useUserSearch>["status"];
+}) {
+  const name = query.trim().replace(/^@+/, "");
+
+  if (!name) {
+    return <p className={styles.message}>type a username to find people</p>;
+  }
+
+  return (
+    <section className={styles.section} aria-live="polite">
+      {status === "loading" && users.length === 0 && <p className={styles.message}>searching…</p>}
+      {status === "error" && (
+        <div className={styles.empty} role="alert">
+          <p className={styles.emptyTitle}>could not load people</p>
+          <p className={styles.emptyHint}>check your connection and try again</p>
+        </div>
+      )}
+      {status === "done" && users.length === 0 && (
+        <div className={styles.empty} role="status">
+          <p className={styles.emptyTitle}>no one called @{name}</p>
+          <p className={styles.emptyHint}>check the spelling of their username</p>
+        </div>
+      )}
+      {status !== "error" && users.length > 0 && (
+        <ul className={styles.people}>
+          {users.map((u) => (
+            <li key={u.username}>
+              <Link href={`/profile/${u.username}`} transitionTypes={["nav-forward"]} className={styles.person}>
+                <span className={styles.personAvatar} style={{ background: placeholderGradient(u.username) }}>
+                  {u.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={u.avatarUrl} alt="" className={styles.personImage} />
+                  ) : (
+                    <span aria-hidden="true">{(u.displayName || u.username).charAt(0).toUpperCase()}</span>
+                  )}
+                </span>
+                <span className={styles.personText}>
+                  <span className={styles.personName}>{u.displayName || u.username}</span>
+                  <span className={styles.personHandle}>@{u.username}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
