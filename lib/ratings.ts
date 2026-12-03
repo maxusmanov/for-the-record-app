@@ -41,7 +41,7 @@ export function toRatingInput(album: Album, stars: number, review?: string | nul
 }
 
 // A rating the way the backend stores it (snake_case, like the database).
-type RatingRow = {
+export type RatingRow = {
   id: string;
   spotify_album_id: string;
   rating: number;
@@ -71,7 +71,7 @@ function allowedCover(url: string | null): string | null {
 
 // Turns a backend row into the shape the screens use.
 // The backend doesn't keep the release year, so it can be passed in.
-function fromRow(row: RatingRow, releaseYear: string | null = null): Rating {
+export function fromRow(row: RatingRow, releaseYear: string | null = null): Rating {
   return {
     id: row.id,
     spotifyAlbumId: row.spotify_album_id,

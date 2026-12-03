@@ -221,3 +221,21 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* someone else's profile: link back to the search */
+.back {
+  align-self: flex-start;
+  margin: -32px 0 16px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* their place number in the ranking */
+.rank {
+  flex: none;
+  width: 24px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 300;
+  color: var(--accent);
+}
