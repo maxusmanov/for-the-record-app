@@ -117,8 +117,8 @@ export async function saveRating(input: RatingInput): Promise<Rating> {
       album_cover_url: input.coverUrl,
       // left out when there are none, so saved genres aren't erased
       ...(input.genres?.length ? { genres: input.genres } : {}),
-      // same for the ranking
-      ...(input.rankPosition != null ? { rank_position: input.rankPosition } : {}),
+      // the ranking: left out keeps the saved position, null clears it
+      ...(input.rankPosition !== undefined ? { rank_position: input.rankPosition } : {}),
     }),
   });
   if (!res.ok) throw new Error("could not save rating");
@@ -130,7 +130,7 @@ export async function saveRating(input: RatingInput): Promise<Rating> {
   return {
     ...saved,
     genres: saved.genres ?? input.genres,
-    rankPosition: saved.rankPosition ?? input.rankPosition ?? null,
+    rankPosition: input.rankPosition === null ? null : (saved.rankPosition ?? input.rankPosition ?? null),
   };
 }
 

@@ -44,7 +44,9 @@ export default function ProfileView({ name, username, avatarUrl }: ProfileViewPr
       genres: r.genres,
       // send the review back too, or the backend would erase it
       review: r.review,
-      rankPosition: r.rankPosition,
+      // its place was among albums with the old stars, so clear it when the
+      // stars change (it can be ranked again from the rate page)
+      rankPosition: stars === r.rating ? r.rankPosition : null,
     });
   }
 

@@ -120,11 +120,18 @@ export async function POST(
   const genres = cleanGenres(body?.genres);
 
   // Optional place in the user's ranking (higher = liked more), from the
-  // "which did you like more?" questions. Only saved when sent.
-  const rankPosition =
-    typeof body?.rank_position === "number" && Number.isFinite(body.rank_position)
-      ? body.rank_position
-      : null;
+  // "which did you like more?" questions.
+  //   left out -> the saved position stays as it is
+  //   null     -> clear it (e.g. the stars changed and ranking was skipped,
+  //               so the old position from the other star group is wrong)
+  //   a number -> the new position
+  const rankSent =
+    body !== null &&
+    typeof body === "object" &&
+    "rank_position" in body &&
+    (body.rank_position === null ||
+      (typeof body.rank_position === "number" && Number.isFinite(body.rank_position)));
+  const rankPosition: number | null = rankSent ? body.rank_position : null;
 
   const base = {
     user_id: user.id,
@@ -138,7 +145,7 @@ export async function POST(
   const payload = {
     ...base,
     ...(genres ? { genres } : {}),
-    ...(rankPosition !== null ? { rank_position: rankPosition } : {}),
+    ...(rankSent ? { rank_position: rankPosition } : {}),
   };
 
   const save = (row: Record<string, unknown>) =>
@@ -156,7 +163,7 @@ export async function POST(
   // Until the genres and rank_position columns are added to the ratings table
   // (see supabase/migrations), the database rejects them, so save the rating
   // without them instead of failing.
-  const sentExtras = genres !== null || rankPosition !== null;
+  const sentExtras = genres !== null || rankSent;
   if (error && sentExtras && isMissingColumn(error)) {
     ({ data, error } = await save(base));
   }
