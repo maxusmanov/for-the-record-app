@@ -7,24 +7,23 @@ type ProfileTopProps = {
   username: string | null;
   avatarUrl: string | null;
   stats: { label: string; value: number | string }[];
+  // replaces the picture, e.g. with one you can tap to change (your profile)
+  avatar?: ReactNode;
   // extra things under the name, like the follow button
   children?: ReactNode;
 };
 
 // The top of every profile, yours or someone else's: picture, name,
 // @username and the numbers row.
-export default function ProfileTop({ name, username, avatarUrl, stats, children }: ProfileTopProps) {
+export default function ProfileTop({ name, username, avatarUrl, stats, avatar, children }: ProfileTopProps) {
   return (
     <>
       <header className={styles.header}>
-        <div className={styles.avatar} style={{ background: placeholderGradient(username ?? name) }}>
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatarUrl} alt="" className={styles.avatarImage} />
-          ) : (
-            <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-          )}
-        </div>
+        {avatar ?? (
+          <div className={styles.avatar} style={{ background: placeholderGradient(username ?? name) }}>
+            <AvatarImage name={name} avatarUrl={avatarUrl} />
+          </div>
+        )}
         <h1 className={styles.name}>{name}</h1>
         {username && <p className={styles.username}>@{username}</p>}
         {children}
@@ -39,5 +38,15 @@ export default function ProfileTop({ name, username, avatarUrl, stats, children 
         ))}
       </dl>
     </>
+  );
+}
+
+// The picture, or the first letter of the name when there's no picture.
+export function AvatarImage({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
+  return avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={avatarUrl} alt="" className={styles.avatarImage} />
+  ) : (
+    <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
   );
 }

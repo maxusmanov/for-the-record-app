@@ -20,7 +20,8 @@ async function Gate() {
   if (!data?.claims) redirect("/login");
 
   const [{ data: profile }, follows] = await Promise.all([
-    supabase.from("profiles").select("username, display_name, avatar_url").eq("id", data.claims.sub).single(),
+    // "*" includes bio once that column exists, without breaking before then
+    supabase.from("profiles").select("*").eq("id", data.claims.sub).single(),
     followStats(supabase, data.claims.sub, data.claims.sub),
   ]);
 
@@ -29,6 +30,7 @@ async function Gate() {
       name={profile?.display_name ?? data.claims.email ?? ""}
       username={profile?.username ?? null}
       avatarUrl={profile?.avatar_url ?? null}
+      bio={profile?.bio ?? null}
       followers={follows.followers}
       following={follows.following}
     />

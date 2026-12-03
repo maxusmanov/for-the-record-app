@@ -27,7 +27,8 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    // "*" includes bio once that column exists, without breaking before then
+    .select("*")
     .eq("username", username)
     .maybeSingle();
 
@@ -54,6 +55,7 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
       name={profile.display_name || profile.username}
       username={profile.username}
       avatarUrl={profile.avatar_url}
+      bio={profile.bio ?? null}
       // the user id stays on the server, only the ratings are sent
       ratings={((rows ?? []) as RatingRow[]).map((row) => fromRow(row))}
       follows={follows}

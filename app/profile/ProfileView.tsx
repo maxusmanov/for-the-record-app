@@ -12,6 +12,8 @@ import { useRatings } from "@/lib/useRatings";
 import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
 import { logout } from "../auth/actions";
+import AvatarEditor from "./AvatarEditor";
+import BioEditor from "./BioEditor";
 import Favorites from "./Favorites";
 import ProfileTop from "./ProfileTop";
 import ReviewList from "./ReviewList";
@@ -21,13 +23,14 @@ type ProfileViewProps = {
   name: string;
   username: string | null;
   avatarUrl: string | null;
+  bio: string | null;
   // from the follows table (0 until it exists)
   followers: number;
   following: number;
 };
 
 // Your own profile: the only one where ratings can be changed.
-export default function ProfileView({ name, username, avatarUrl, followers, following }: ProfileViewProps) {
+export default function ProfileView({ name, username, avatarUrl, bio, followers, following }: ProfileViewProps) {
   const { ratings, status, rate, saveFailed, ratingOf } = useRatings();
 
   // best first: most stars, then the user's own ranking (see lib/ranking.ts)
@@ -62,9 +65,14 @@ export default function ProfileView({ name, username, avatarUrl, followers, foll
   return (
     <PageTransition>
       <main className={styles.main}>
-        <ProfileTop name={name} username={username} avatarUrl={avatarUrl} stats={stats}>
-          {/* the profiles table has no bio column yet */}
-          <p className={styles.bio}>no bio yet</p>
+        <ProfileTop
+          name={name}
+          username={username}
+          avatarUrl={avatarUrl}
+          stats={stats}
+          avatar={<AvatarEditor name={name} username={username} initialUrl={avatarUrl} />}
+        >
+          <BioEditor initialBio={bio} />
         </ProfileTop>
 
         {/* favorites first, so they're the first albums people see */}

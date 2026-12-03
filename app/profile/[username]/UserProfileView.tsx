@@ -22,13 +22,14 @@ type UserProfileViewProps = {
   name: string;
   username: string;
   avatarUrl: string | null;
+  bio: string | null;
   ratings: Rating[];
   follows: FollowStats;
 };
 
 // Someone else's profile: the same layout as yours, but nothing can be
 // edited here. The only thing you can do is follow them (and comment).
-export default function UserProfileView({ name, username, avatarUrl, ratings, follows }: UserProfileViewProps) {
+export default function UserProfileView({ name, username, avatarUrl, bio, ratings, follows }: UserProfileViewProps) {
   // goes up and down when you follow or unfollow
   const [followers, setFollowers] = useState(follows.followers);
   // your own stars, to show "you rated it" when you open one of their albums
@@ -52,6 +53,7 @@ export default function UserProfileView({ name, username, avatarUrl, ratings, fo
         </Link>
 
         <ProfileTop name={name} username={username} avatarUrl={avatarUrl} stats={stats}>
+          {bio && <p className={styles.bio}>{bio}</p>}
           <FollowButton
             username={username}
             isFollowing={follows.isFollowing}
