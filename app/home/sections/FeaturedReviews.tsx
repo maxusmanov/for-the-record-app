@@ -5,7 +5,7 @@ import Link from "next/link";
 import StarRating from "../../components/StarRating";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { fetchFeaturedReviews, type FeaturedReview } from "@/lib/featuredReviews";
-import { CommentsButton } from "../../components/Comments";
+import RatingActions from "../../components/RatingActions";
 import type { RatingsStatus } from "@/lib/useRatings";
 import type { Rating } from "@/lib/types";
 import styles from "../home.module.css";
@@ -99,7 +99,7 @@ export default function FeaturedReviews({ ratings, status }: FeaturedReviewsProp
                 <StarRating value={r.rating} />
               </div>
               {r.review && <p className={styles.reviewText}>{r.review}</p>}
-              <CommentsButton ratingId={r.id} about={`${r.reviewer} on ${r.albumName}`} />
+              <RatingActions ratingId={r.id} about={`${r.reviewer} on ${r.albumName}`} />
             </li>
           ))}
         </ul>
