@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Sheet from "./Sheet";
+import Avatar from "./Avatar";
 import {
   CommentsNotReady,
   MAX_COMMENT,
@@ -110,18 +111,26 @@ function CommentsPanel({ ratingId, about }: { ratingId: string; about: string })
         <ul className={styles.list}>
           {comments.map((c) => {
             const name = c.author?.displayName || (c.author ? c.author.username : "a listener");
+            const avatar = (
+              <Avatar name={name} seed={c.author?.username ?? name} avatarUrl={c.author?.avatarUrl} size={26} />
+            );
             return (
               <li key={c.id} className={styles.comment}>
                 <div className={styles.commentTop}>
+                  {/* the picture and name both open their profile */}
                   {c.author ? (
                     <Link href={c.mine ? "/profile" : `/profile/${c.author.username}`} className={styles.author}>
+                      {avatar}
                       {name}
                     </Link>
                   ) : (
-                    <span className={styles.author}>{name}</span>
+                    <span className={styles.author}>
+                      {avatar}
+                      {name}
+                    </span>
                   )}
                   <span className={styles.when}>{timeAgo(c.createdAt)}</span>
-                  {c.mine && (
+                  {c.canDelete && (
                     <button type="button" className={styles.delete} onClick={() => remove(c.id)}>
                       delete
                     </button>

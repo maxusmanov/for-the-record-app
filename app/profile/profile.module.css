@@ -503,3 +503,59 @@ button.bio,
   font-size: 15px;
   cursor: pointer;
 }
+
+/* a section that opens and closes (Collapsible.tsx) */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* hide the browser's own triangle */
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.summary .heading {
+  margin-bottom: 0;
+}
+
+.count {
+  margin-left: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* a "v" that turns up when open */
+.chevron {
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.7);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s ease;
+}
+
+.collapsible[open] .chevron {
+  transform: rotate(-135deg) translateY(-3px);
+}
+
+.collapsibleBody {
+  margin-top: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

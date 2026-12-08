@@ -4,7 +4,8 @@ import { apiError } from "@/lib/api/errors";
 import { isMissingTable } from "@/lib/api/missing";
 
 // DELETE /api/comments/<comment id>
-// Deletes the comment, but only if the logged in user wrote it.
+// Deletes the comment, if the logged in user wrote it or it's on their
+// rating. The database rules decide that (see the migrations).
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const {
@@ -18,9 +19,8 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   const { data, error } = await supabase
     .from("comments")
     .delete()
+    // a comment you may not delete matches nothing, so it isn't deleted
     .eq("id", id)
-    // someone else's comment matches nothing, so it isn't deleted
-    .eq("commenter_id", user.id)
     .select("id");
 
   if (isMissingTable(error)) {

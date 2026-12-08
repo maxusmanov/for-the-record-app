@@ -14,6 +14,7 @@ const COLUMNS = "id, commenter_id, content, created_at";
 // GET /api/comments?ratingId=<rating id>
 // The comments on one rating or review, oldest first. Example item:
 // { "id": "…", "body": "the bass on 365!", "createdAt": "…", "mine": true,
+//   "canDelete": true,  (your own comment, or any comment on your rating)
 //   "author": { "username": "noa", "displayName": "Noa", "avatarUrl": null } }
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -28,12 +29,16 @@ export async function GET(request: NextRequest) {
     return apiError(400, "INVALID_RATING_ID", "A valid rating id is required.");
   }
 
-  const { data, error } = await supabase
-    .from("comments")
-    .select(COLUMNS)
-    .eq("review_id", ratingId)
-    .order("created_at", { ascending: true })
-    .limit(200);
+  const [{ data, error }, { data: rating }] = await Promise.all([
+    supabase
+      .from("comments")
+      .select(COLUMNS)
+      .eq("review_id", ratingId)
+      .order("created_at", { ascending: true })
+      .limit(200),
+    // whose rating it is: its owner may delete any comment on it
+    supabase.from("ratings").select("user_id").eq("id", ratingId).maybeSingle(),
+  ]);
 
   if (isMissingTable(error)) {
     return apiError(503, "COMMENTS_NOT_READY", "Comments aren't set up in the database yet.");
@@ -44,7 +49,8 @@ export async function GET(request: NextRequest) {
   }
 
   const rows = (data ?? []) as CommentRow[];
-  return NextResponse.json({ comments: await withAuthors(supabase, rows, user.id) });
+  const ownsRating = rating?.user_id === user.id;
+  return NextResponse.json({ comments: await withAuthors(supabase, rows, user.id, ownsRating) });
 }
 
 // POST /api/comments  { "ratingId": "…", "body": "…" }
@@ -85,7 +91,8 @@ export async function POST(request: NextRequest) {
     return apiError(500, "DATABASE_ERROR", "Could not post comment.");
   }
 
-  const [comment] = await withAuthors(supabase, [data as CommentRow], user.id);
+  // you wrote it, so you can delete it either way
+  const [comment] = await withAuthors(supabase, [data as CommentRow], user.id, false);
   return NextResponse.json({ comment }, { status: 201 });
 }
 
@@ -95,6 +102,7 @@ async function withAuthors(
   supabase: Awaited<ReturnType<typeof createClient>>,
   rows: CommentRow[],
   viewerId: string,
+  ownsRating: boolean,
 ) {
   const ids = [...new Set(rows.map((r) => r.commenter_id))];
   const { data: profiles } = ids.length
@@ -109,6 +117,7 @@ async function withAuthors(
       body: r.content,
       createdAt: r.created_at,
       mine: r.commenter_id === viewerId,
+      canDelete: ownsRating || r.commenter_id === viewerId,
       author: p ? { username: p.username, displayName: p.display_name, avatarUrl: p.avatar_url } : null,
     };
   });

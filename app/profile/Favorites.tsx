@@ -10,17 +10,21 @@ import styles from "./Favorites.module.css";
 
 // Up to four favorite albums, shown as vinyl records.
 // Press a record to flip it and reveal the album cover.
-export default function Favorites({ ratings, username }: { ratings: Rating[]; username: string | null }) {
+// This one is yours: you can pick them. savedIds: what your profile has
+// saved, or null before the database has favorites.
+export default function Favorites({
+  ratings,
+  username,
+  savedIds,
+}: {
+  ratings: Rating[];
+  username: string | null;
+  savedIds: string[] | null;
+}) {
   const ratedIds = useMemo(() => ratings.map((r) => r.spotifyAlbumId), [ratings]);
-  const { ids, toggle } = useFavorites(username, ratedIds);
-  const [flipped, setFlipped] = useState<string | null>(null);
+  const { ids, toggle, saveFailed } = useFavorites(username, ratedIds, savedIds);
   const [picking, setPicking] = useState(false);
-
-  // favorites are picked from rated albums, so every id matches a rating
-  const favorites = ids
-    .map((id) => ratings.find((r) => r.spotifyAlbumId === id))
-    .filter((r): r is Rating => r !== undefined);
-  const empty = Array.from({ length: MAX_FAVORITES - favorites.length });
+  const favorites = matching(ids, ratings);
 
   return (
     <section className={styles.section}>
@@ -31,59 +35,10 @@ export default function Favorites({ ratings, username }: { ratings: Rating[]; us
         </button>
       </div>
 
-      <ul className={styles.grid}>
-        {favorites.map((r) => {
-          const isFlipped = flipped === r.spotifyAlbumId;
-          return (
-            <li key={r.spotifyAlbumId} className={styles.item}>
-              <button
-                type="button"
-                className={styles.tile}
-                aria-pressed={isFlipped}
-                aria-label={`${r.albumName} by ${r.artistName}. ${isFlipped ? "show the record" : "show the cover"}`}
-                onClick={() => setFlipped(isFlipped ? null : r.spotifyAlbumId)}
-              >
-                <span className={`${styles.flip} ${isFlipped ? styles.flipped : ""}`}>
-                  <span className={styles.vinyl}>
-                    <span className={styles.shine} />
-                    <span
-                      className={styles.label}
-                      style={{
-                        background: r.coverUrl
-                          ? `url(${r.coverUrl}) center / cover`
-                          : placeholderGradient(r.spotifyAlbumId),
-                      }}
-                    />
-                    <span className={styles.hole} />
-                  </span>
-                  <span
-                    className={styles.sleeve}
-                    style={{ background: placeholderGradient(r.spotifyAlbumId) }}
-                  >
-                    {r.coverUrl && (
-                      <Image src={r.coverUrl} alt="" fill sizes="90px" className={styles.cover} />
-                    )}
-                  </span>
-                </span>
-              </button>
-              <p className={styles.name}>{r.albumName}</p>
-            </li>
-          );
-        })}
-
-        {empty.map((_, i) => (
-          <li key={`empty-${i}`} className={styles.item}>
-            <button
-              type="button"
-              className={styles.slot}
-              onClick={() => setPicking(true)}
-              aria-label="add a favorite album"
-            >
-              +
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Shelf favorites={favorites} onAdd={() => setPicking(true)} />
+      {saveFailed && (
+        <p className={styles.sheetHint} role="alert">could not save your favorites, try again</p>
+      )}
 
       <Sheet open={picking} onClose={() => setPicking(false)} label="choose favorite albums">
         <h2 className={styles.sheetTitle}>favorite albums</h2>
@@ -129,5 +84,90 @@ export default function Favorites({ ratings, username }: { ratings: Rating[]; us
         </button>
       </Sheet>
     </section>
+  );
+}
+
+// Someone else's favorites, on their profile. Nothing to change here, and
+// hidden when they haven't picked any.
+export function TheirFavorites({ ratings, ids }: { ratings: Rating[]; ids: string[] }) {
+  const favorites = matching(ids, ratings);
+  if (favorites.length === 0) return null;
+  return (
+    <section className={styles.section}>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>favorite albums</h2>
+      </div>
+      <Shelf favorites={favorites} />
+    </section>
+  );
+}
+
+// favorites are picked from rated albums, so look each one up there
+function matching(ids: string[], ratings: Rating[]) {
+  return ids
+    .map((id) => ratings.find((r) => r.spotifyAlbumId === id))
+    .filter((r): r is Rating => r !== undefined);
+}
+
+// The records in a row. Press one to flip it and see the cover.
+// onAdd: shows "+" places for the rest (only on your own profile).
+function Shelf({ favorites, onAdd }: { favorites: Rating[]; onAdd?: () => void }) {
+  const [flipped, setFlipped] = useState<string | null>(null);
+  const empty = onAdd ? Array.from({ length: MAX_FAVORITES - favorites.length }) : [];
+
+  return (
+    <ul className={styles.grid}>
+        {favorites.map((r) => {
+          const isFlipped = flipped === r.spotifyAlbumId;
+          return (
+            <li key={r.spotifyAlbumId} className={styles.item}>
+              <button
+                type="button"
+                className={styles.tile}
+                aria-pressed={isFlipped}
+                aria-label={`${r.albumName} by ${r.artistName}. ${isFlipped ? "show the record" : "show the cover"}`}
+                onClick={() => setFlipped(isFlipped ? null : r.spotifyAlbumId)}
+              >
+                <span className={`${styles.flip} ${isFlipped ? styles.flipped : ""}`}>
+                  <span className={styles.vinyl}>
+                    <span className={styles.shine} />
+                    <span
+                      className={styles.label}
+                      style={{
+                        background: r.coverUrl
+                          ? `url(${r.coverUrl}) center / cover`
+                          : placeholderGradient(r.spotifyAlbumId),
+                      }}
+                    />
+                    <span className={styles.hole} />
+                  </span>
+                  <span
+                    className={styles.sleeve}
+                    style={{ background: placeholderGradient(r.spotifyAlbumId) }}
+                  >
+                    {r.coverUrl && (
+                      <Image src={r.coverUrl} alt="" fill sizes="90px" className={styles.cover} />
+                    )}
+                  </span>
+                </span>
+              </button>
+              <p className={styles.name}>{r.albumName}</p>
+            </li>
+          );
+        })}
+
+        {empty.map((_, i) => (
+          <li key={`empty-${i}`} className={styles.item}>
+            <button
+              type="button"
+              className={styles.slot}
+              onClick={onAdd}
+              aria-label="add a favorite album"
+            >
+              +
+            </button>
+          </li>
+        ))}
+    </ul>
   );
 }
