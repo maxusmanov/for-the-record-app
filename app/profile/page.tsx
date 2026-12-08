@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import PageLoading from "../components/PageLoading";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { followStats } from "@/lib/follows";
+import { followProfiles } from "@/lib/follows";
 import ProfileView from "./ProfileView";
 
 export default function ProfilePage() {
@@ -19,10 +19,11 @@ async function Gate() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  const [{ data: profile }, follows] = await Promise.all([
+  const [{ data: profile }, followers, following] = await Promise.all([
     // "*" includes bio once that column exists, without breaking before then
     supabase.from("profiles").select("*").eq("id", data.claims.sub).single(),
-    followStats(supabase, data.claims.sub, data.claims.sub),
+    followProfiles(supabase, data.claims.sub, "followers"),
+    followProfiles(supabase, data.claims.sub, "following"),
   ]);
 
   return (
@@ -31,8 +32,8 @@ async function Gate() {
       username={profile?.username ?? null}
       avatarUrl={profile?.avatar_url ?? null}
       bio={profile?.bio ?? null}
-      followers={follows.followers}
-      following={follows.following}
+      followers={followers}
+      following={following}
     />
   );
 }
