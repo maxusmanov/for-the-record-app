@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/errors";
+import { lookUpGenres } from "@/lib/albumGenres";
 
 const SPOTIFY_ALBUM_ID_RE = /^[A-Za-z0-9]{22}$/;
 
@@ -117,7 +118,22 @@ export async function POST(
 
   // Optional genres, like ["Pop", "Hip-Hop/Rap"]. Only saved when sent, so
   // changing the stars later without genres doesn't erase them.
-  const genres = cleanGenres(body?.genres);
+  let genres = cleanGenres(body?.genres);
+
+  // None sent (albums found through Spotify search have none): look the
+  // album up on Apple instead, unless this rating already has genres.
+  // An empty list is saved when Apple has nothing, so it isn't asked again.
+  if (!genres && albumName && artistName) {
+    const { data: existing } = await supabase
+      .from("ratings")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("spotify_album_id", spotifyAlbumId)
+      .maybeSingle();
+    if (!existing?.genres?.length) {
+      genres = await lookUpGenres(albumName, artistName);
+    }
+  }
 
   // Optional place in the user's ranking (higher = liked more), from the
   // "which did you like more?" questions.

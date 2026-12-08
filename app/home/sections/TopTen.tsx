@@ -3,7 +3,7 @@
 import { useState } from "react";
 import StarRating from "../../components/StarRating";
 import { placeholderGradient } from "../../components/placeholderGradient";
-import { genreCounts } from "@/lib/ratingStats";
+import { displayGenres, genreCounts } from "@/lib/ratingStats";
 import { compareRanked } from "@/lib/ranking";
 import type { Rating } from "@/lib/types";
 import styles from "../home.module.css";
@@ -26,7 +26,7 @@ export default function TopTen({ ratings }: TopTenProps) {
   const genre = picked && genres.includes(picked) ? picked : ALL;
   // most stars first, then the order from "which did you like more?"
   const top = ratings
-    .filter((r) => genre === ALL || r.genres?.includes(genre))
+    .filter((r) => genre === ALL || displayGenres(r.genres).includes(genre))
     .sort(compareRanked)
     .slice(0, TOP);
 
