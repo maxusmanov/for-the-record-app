@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fromRow, type RatingRow } from "@/lib/ratings";
-import { followStats } from "@/lib/follows";
+import { followProfiles, followStats } from "@/lib/follows";
 import { fetchAll } from "@/lib/api/fetchAll";
 import PageLoading from "../../components/PageLoading";
 import UserProfileView from "./UserProfileView";
@@ -36,7 +36,7 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
   // your own username goes to your own profile, where you can edit things
   if (profile.id === data.claims.sub) redirect("/profile");
 
-  const [{ data: rows }, follows] = await Promise.all([
+  const [{ data: rows }, follows, followers, following] = await Promise.all([
     // all their ratings, page by page (one request stops at 1000 rows)
     fetchAll<RatingRow>((from, to) =>
       supabase
@@ -48,10 +48,13 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
         .range(from, to),
     ),
     followStats(supabase, profile.id, data.claims.sub),
+    followProfiles(supabase, profile.id, "followers"),
+    followProfiles(supabase, profile.id, "following"),
   ]);
 
   return (
     <UserProfileView
+      key={profile.username}
       name={profile.display_name || profile.username}
       username={profile.username}
       avatarUrl={profile.avatar_url}
@@ -59,6 +62,8 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
       // the user id stays on the server, only the ratings are sent
       ratings={((rows ?? []) as RatingRow[]).map((row) => fromRow(row))}
       follows={follows}
+      followers={followers}
+      following={following}
     />
   );
 }

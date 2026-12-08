@@ -16,8 +16,8 @@ import { logout } from "../auth/actions";
 import AvatarEditor from "./AvatarEditor";
 import BioEditor from "./BioEditor";
 import Favorites from "./Favorites";
-import ProfileTop, { AvatarImage } from "./ProfileTop";
-import Sheet from "../components/Sheet";
+import ProfileTop from "./ProfileTop";
+import FollowListSheet from "./FollowListSheet";
 import type { FollowDirection, FollowProfile } from "@/lib/follows";
 import ReviewList from "./ReviewList";
 import styles from "./profile.module.css";
@@ -79,45 +79,7 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
           <BioEditor initialBio={bio} />
         </ProfileTop>
 
-        <Sheet open={direction !== null} onClose={() => setDirection(null)} label={direction ?? "Connections"}>
-          <h2 className={styles.heading}>{direction}</h2>
-          {people === null ? (
-            <p role="alert">Could not load this list. Refresh the page to try again.</p>
-          ) : people.length === 0 ? (
-            <p>{direction === "followers" ? "No followers yet." : "You aren’t following anyone yet."}</p>
-          ) : (
-            <ul className={styles.list}>
-              {people.map((person) => {
-                const name = person.display_name || person.username || "User";
-                const row = (
-                  <>
-                    <span className={styles.connectionAvatar} style={{ background: placeholderGradient(person.username ?? name) }}>
-                      <AvatarImage name={name} avatarUrl={person.avatar_url} />
-                    </span>
-                    <span>
-                      {name}
-                      {person.username && <span className={styles.connectionHandle}>@{person.username}</span>}
-                    </span>
-                  </>
-                );
-
-                return (
-                  <li key={person.id}>
-                    {person.username ? (
-                      <Link
-                        className={styles.connection}
-                        href={`/profile/${encodeURIComponent(person.username)}`}
-                        onNavigate={() => setDirection(null)}
-                      >
-                        {row}
-                      </Link>
-                    ) : <div className={styles.connection}>{row}</div>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Sheet>
+        <FollowListSheet direction={direction} people={people} onClose={() => setDirection(null)} />
 
         {/* favorites first, so they're the first albums people see */}
         <Favorites ratings={sorted} username={username} />
