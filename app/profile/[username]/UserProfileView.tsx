@@ -41,8 +41,8 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
 
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "followers", value: followers },
-    { label: "following", value: follows.following },
+    { label: "followers", value: followers, list: "followers" as const },
+    { label: "following", value: follows.following, list: "following" as const },
   ];
 
   return (

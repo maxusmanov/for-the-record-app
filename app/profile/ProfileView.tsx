@@ -41,8 +41,8 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
 
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "followers", value: followers },
-    { label: "following", value: following },
+    { label: "followers", value: followers, list: "followers" as const },
+    { label: "following", value: following, list: "following" as const },
   ];
 
   function changeRating(r: Rating, stars: number) {

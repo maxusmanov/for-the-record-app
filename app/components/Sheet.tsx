@@ -21,6 +21,12 @@ export default function Sheet({ open, onClose, label, children }: SheetProps) {
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    // Close it when this page goes away. Next.js keeps the page you left
+    // alive but hidden (so going back is instant), and an open modal dialog
+    // would keep blocking every click on the new page, which looks frozen.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   return (
