@@ -31,6 +31,8 @@ async function Gate() {
       username={profile?.username ?? null}
       avatarUrl={profile?.avatar_url ?? null}
       bio={profile?.bio ?? null}
+      // null until the database has favorites (they're kept in the browser then)
+      favoriteIds={Array.isArray(profile?.favorite_albums) ? profile.favorite_albums : null}
       followers={follows.followers}
       following={follows.following}
     />

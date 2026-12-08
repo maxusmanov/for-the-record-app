@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { apiError } from "@/lib/api/errors";
 import { lookUpGenres } from "@/lib/albumGenres";
+import { isMissingTable } from "@/lib/api/missing";
 
 const SPOTIFY_ALBUM_ID_RE = /^[A-Za-z0-9]{22}$/;
 
@@ -223,4 +224,62 @@ function isRejectedValue(error: { code?: string }) {
 // The database's answer when a column doesn't exist (yet).
 function isMissingColumn(error: { code?: string }) {
   return error.code === "PGRST204" || error.code === "42703";
+}
+
+// DELETE /api/ratings/<album id>
+// Deletes the logged in user's rating (and review) of this album, with its
+// comments and likes. Answers { "deleted": "<album id>" }.
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ spotifyAlbumId: string }> },
+) {
+  const { spotifyAlbumId } = await params;
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) return apiError(401, "UNAUTHORIZED", "Please log in.");
+
+  if (!SPOTIFY_ALBUM_ID_RE.test(spotifyAlbumId)) {
+    return apiError(400, "INVALID_ALBUM_ID", "A valid Spotify album ID is required.");
+  }
+
+  const { data: mine } = await supabase
+    .from("ratings")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("spotify_album_id", spotifyAlbumId)
+    .maybeSingle();
+  if (!mine) return apiError(404, "RATING_NOT_FOUND", "You haven't rated this album.");
+
+  // Comments first: depending on how the comments table was made, the
+  // database may refuse to delete a rating that still has comments.
+  // (Likes go with the rating on their own.) A missing table is fine.
+  const { error: commentsError } = await supabase.from("comments").delete().eq("review_id", mine.id);
+  if (commentsError && !isMissingTable(commentsError)) {
+    console.error("DELETE /api/ratings: comments", { code: commentsError.code, message: commentsError.message });
+    return apiError(500, "DATABASE_ERROR", "Could not delete the rating's comments.");
+  }
+
+  const { data, error } = await supabase
+    .from("ratings")
+    .delete()
+    .eq("id", mine.id)
+    // only ever your own
+    .eq("user_id", user.id)
+    .select("id");
+
+  if (error) {
+    console.error("DELETE /api/ratings failed", { code: error.code, message: error.message });
+    return apiError(500, "DATABASE_ERROR", "Could not delete the rating.");
+  }
+  // nothing deleted although the rating exists: the database has no rule
+  // allowing it yet (run the 20261208000000 migration)
+  if (!data || data.length === 0) {
+    return apiError(403, "DELETE_NOT_ALLOWED", "Deleting ratings isn't switched on in the database yet.");
+  }
+
+  return NextResponse.json({ deleted: spotifyAlbumId });
 }

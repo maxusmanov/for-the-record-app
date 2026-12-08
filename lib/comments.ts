@@ -4,8 +4,10 @@ export type Comment = {
   id: string;
   body: string;
   createdAt: string;
-  // true for comments the logged in user wrote, the only ones they can delete
+  // true for comments the logged in user wrote
   mine: boolean;
+  // your own comment, or anyone's comment on your rating
+  canDelete: boolean;
   author: { username: string; displayName: string | null; avatarUrl: string | null } | null;
 };
 

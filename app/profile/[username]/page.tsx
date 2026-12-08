@@ -56,6 +56,7 @@ async function Gate({ params }: { params: Promise<{ username: string }> }) {
       username={profile.username}
       avatarUrl={profile.avatar_url}
       bio={profile.bio ?? null}
+      favoriteIds={Array.isArray(profile.favorite_albums) ? profile.favorite_albums : []}
       // the user id stays on the server, only the ratings are sent
       ratings={((rows ?? []) as RatingRow[]).map((row) => fromRow(row))}
       follows={follows}

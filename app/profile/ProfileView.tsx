@@ -17,6 +17,8 @@ import BioEditor from "./BioEditor";
 import Favorites from "./Favorites";
 import ProfileTop from "./ProfileTop";
 import ReviewList from "./ReviewList";
+import Collapsible from "./Collapsible";
+import ConfirmDelete from "../components/ConfirmDelete";
 import styles from "./profile.module.css";
 
 type ProfileViewProps = {
@@ -27,11 +29,21 @@ type ProfileViewProps = {
   // from the follows table (0 until it exists)
   followers: number;
   following: number;
+  // saved on your profile; null before the database has favorites
+  favoriteIds: string[] | null;
 };
 
 // Your own profile: the only one where ratings can be changed.
-export default function ProfileView({ name, username, avatarUrl, bio, followers, following }: ProfileViewProps) {
-  const { ratings, status, rate, saveFailed, ratingOf } = useRatings();
+export default function ProfileView({
+  name,
+  username,
+  avatarUrl,
+  bio,
+  followers,
+  following,
+  favoriteIds,
+}: ProfileViewProps) {
+  const { ratings, status, rate, remove, saveFailed, ratingOf } = useRatings();
 
   // best first: most stars, then the user's own ranking (see lib/ranking.ts)
   const sorted = [...ratings].sort(compareRanked);
@@ -62,6 +74,21 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
     });
   }
 
+  // keeps the stars, ranking and comments; only the words go
+  function deleteReview(r: Rating) {
+    rate({
+      spotifyAlbumId: r.spotifyAlbumId,
+      rating: r.rating,
+      albumName: r.albumName,
+      artistName: r.artistName,
+      coverUrl: r.coverUrl,
+      releaseYear: r.releaseYear,
+      genres: r.genres,
+      review: null,
+      rankPosition: r.rankPosition,
+    });
+  }
+
   return (
     <PageTransition>
       <main className={styles.main}>
@@ -76,15 +103,14 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
         </ProfileTop>
 
         {/* favorites first, so they're the first albums people see */}
-        <Favorites ratings={sorted} username={username} />
+        <Favorites ratings={sorted} username={username} savedIds={favoriteIds} />
 
         <TopFive ratings={ratings} title="your top 5s" ratingOf={ratingOf} />
 
         {/* moved here from the homepage */}
         {ratings.length > 0 && <RatingsSummary ratings={ratings} />}
 
-        <section className={styles.section}>
-          <h2 className={styles.heading}>rated albums</h2>
+        <Collapsible title="rated albums" count={sorted.length}>
 
           {status === "loading" && <p className={styles.message}>loading…</p>}
           {status === "error" && (
@@ -123,20 +149,19 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
                       label={`your rating for ${r.albumName}`}
                     />
                     <RatingActions ratingId={r.id} about={`you on ${r.albumName}`} />
+                    <ConfirmDelete
+                      label="delete rating"
+                      warning="delete your rating? its review, comments and likes go too."
+                      onConfirm={() => remove(r.spotifyAlbumId)}
+                    />
                   </div>
                 </li>
               ))}
             </ol>
           )}
-          {saveFailed && (
-            <p className={styles.message} role="alert">
-              could not save your change, try again
-            </p>
-          )}
-        </section>
+        </Collapsible>
 
-        <section className={styles.section}>
-          <h2 className={styles.heading}>reviews</h2>
+        <Collapsible title="reviews" count={reviews.length}>
           {reviews.length === 0 ? (
             <div className={styles.empty}>
               <p className={styles.emptyHint}>
@@ -144,9 +169,16 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
               </p>
             </div>
           ) : (
-            <ReviewList reviews={reviews} author="you" />
+            <ReviewList reviews={reviews} author="you" onDelete={deleteReview} />
           )}
-        </section>
+        </Collapsible>
+
+        {/* outside the sections, so it shows even when they're closed */}
+        {saveFailed && (
+          <p className={styles.message} role="alert">
+            could not save your change, try again
+          </p>
+        )}
 
         {/* only on your own profile */}
         <form action={logout} className={styles.logout}>

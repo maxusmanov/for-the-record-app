@@ -134,6 +134,16 @@ export async function saveRating(input: RatingInput): Promise<Rating> {
   };
 }
 
+// DELETE /api/ratings/<album id> deletes your rating (and review) of it.
+export async function deleteRating(spotifyAlbumId: string): Promise<void> {
+  if (USE_MOCK) {
+    writeMock(readMock().filter((r) => r.spotifyAlbumId !== spotifyAlbumId));
+    return;
+  }
+  const res = await fetch(`/api/ratings/${encodeURIComponent(spotifyAlbumId)}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("could not delete rating");
+}
+
 // The link to the rate page for an album.
 // Spotify albums carry their details in the link, so the page can open them
 // straight away. Other albums (from Apple's chart) open a Spotify search

@@ -16,6 +16,8 @@ import type { FollowStats } from "@/lib/follows";
 import type { Rating } from "@/lib/types";
 import ProfileTop from "../ProfileTop";
 import ReviewList from "../ReviewList";
+import { TheirFavorites } from "../Favorites";
+import Collapsible from "../Collapsible";
 import styles from "../profile.module.css";
 
 type UserProfileViewProps = {
@@ -25,11 +27,20 @@ type UserProfileViewProps = {
   bio: string | null;
   ratings: Rating[];
   follows: FollowStats;
+  favoriteIds: string[];
 };
 
 // Someone else's profile: the same layout as yours, but nothing can be
 // edited here. The only thing you can do is follow them (and comment).
-export default function UserProfileView({ name, username, avatarUrl, bio, ratings, follows }: UserProfileViewProps) {
+export default function UserProfileView({
+  name,
+  username,
+  avatarUrl,
+  bio,
+  ratings,
+  follows,
+  favoriteIds,
+}: UserProfileViewProps) {
   // goes up and down when you follow or unfollow
   const [followers, setFollowers] = useState(follows.followers);
   // your own stars, to show "you rated it" when you open one of their albums
@@ -63,12 +74,13 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
           />
         </ProfileTop>
 
+        <TheirFavorites ratings={sorted} ids={favoriteIds} />
+
         <TopFive ratings={ratings} title="their top 5s" ratingOf={ratingOf} />
 
         {ratings.length > 0 && <RatingsSummary ratings={ratings} />}
 
-        <section className={styles.section}>
-          <h2 className={styles.heading}>their ranking</h2>
+        <Collapsible title="rated albums" count={sorted.length}>
           {sorted.length === 0 ? (
             <div className={styles.empty}>
               <p className={styles.emptyTitle}>no ratings yet</p>
@@ -95,13 +107,12 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
               ))}
             </ol>
           )}
-        </section>
+        </Collapsible>
 
         {reviews.length > 0 && (
-          <section className={styles.section}>
-            <h2 className={styles.heading}>reviews</h2>
+          <Collapsible title="reviews" count={reviews.length}>
             <ReviewList reviews={reviews} author={name} />
-          </section>
+          </Collapsible>
         )}
       </main>
       <BottomNav active="search" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchRatings, saveRating } from "./ratings";
+import { deleteRating, fetchRatings, saveRating } from "./ratings";
 import type { Rating, RatingInput } from "./types";
 
 export type RatingsStatus = "loading" | "ready" | "error";
@@ -66,5 +66,21 @@ export function useRatings() {
     }
   }, []);
 
-  return { ratings, status, ratingOf, rate, saveFailed };
+  // deletes a rating; resolves to true when it worked. Gone from the screen
+  // straight away, and put back if the delete fails.
+  const remove = useCallback(async (spotifyAlbumId: string): Promise<boolean> => {
+    const before = latest.current;
+    setSaveFailed(false);
+    setRatings((current) => current.filter((r) => r.spotifyAlbumId !== spotifyAlbumId));
+    try {
+      await deleteRating(spotifyAlbumId);
+      return true;
+    } catch {
+      setRatings(before);
+      setSaveFailed(true);
+      return false;
+    }
+  }, []);
+
+  return { ratings, status, ratingOf, rate, remove, saveFailed };
 }

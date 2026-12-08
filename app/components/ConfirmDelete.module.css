@@ -1,0 +1,53 @@
+.delete {
+  margin-top: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* "sure?" with the two choices */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.warning {
+  flex-basis: 100%;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.yes,
+.no {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.yes {
+  border: none;
+  background: #ff6b6b;
+  color: #05060a;
+}
+
+.no {
+  border: 1px solid var(--glass-border);
+  background: none;
+  color: white;
+}
+
+.delete:focus-visible,
+.yes:focus-visible,
+.no:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
