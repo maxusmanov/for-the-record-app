@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Sheet from "../components/Sheet";
 import { placeholderGradient } from "../components/placeholderGradient";
@@ -10,8 +10,9 @@ import styles from "./Favorites.module.css";
 
 // Up to four favorite albums, shown as vinyl records.
 // Press a record to flip it and reveal the album cover.
-export default function Favorites({ ratings }: { ratings: Rating[] }) {
-  const { ids, toggle } = useFavorites();
+export default function Favorites({ ratings, username }: { ratings: Rating[]; username: string | null }) {
+  const ratedIds = useMemo(() => ratings.map((r) => r.spotifyAlbumId), [ratings]);
+  const { ids, toggle } = useFavorites(username, ratedIds);
   const [flipped, setFlipped] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
 

@@ -32,15 +32,6 @@
   letter-spacing: 3px;
 }
 
-.bell {
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: white;
-  -webkit-mask: url(/icons/bell.svg) center / contain no-repeat;
-  mask: url(/icons/bell.svg) center / contain no-repeat;
-  cursor: pointer;
-}
 
 .tabs {
   display: flex;
@@ -52,9 +43,13 @@
 .tab {
   padding: 4px 0 12px;
   margin-bottom: -1px;
+  border: none;
   border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
   font-size: 15px;
   color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
 }
 
 .activeTab {

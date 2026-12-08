@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import StarRating from "../../components/StarRating";
-import { CommentsButton } from "../../components/Comments";
-import { placeholderGradient } from "../../components/placeholderGradient";
+import StarRating from "../components/StarRating";
+import Avatar from "../components/Avatar";
+import RatingActions from "../components/RatingActions";
 import { rateHref } from "@/lib/ratings";
 import { timeAgo } from "@/lib/timeAgo";
-import styles from "../home.module.css";
+import styles from "./FollowingFeed.module.css";
 
 // a friend's rating this far from the album's average counts as a hot take
 const HOT_TAKE_GAP = 2;
@@ -32,9 +32,10 @@ type Feed =
   | { status: "not-ready" | "error" }
   | { status: "ready"; friends: number; following: number; items: FeedItem[] };
 
-// What your friends rated lately, from GET /api/feed.
-// Friends = people you follow who follow you back.
-export default function Friends() {
+// The "following" tab on the search page: what your friends rated lately,
+// from GET /api/feed. Friends = people you follow who follow you back.
+// onFindPeople switches to the discover tab, ready to search for people.
+export default function FollowingFeed({ onFindPeople }: { onFindPeople: () => void }) {
   const [feed, setFeed] = useState<Feed>({ status: "loading" });
 
   useEffect(() => {
@@ -59,7 +60,6 @@ export default function Friends() {
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>friends</h2>
 
       {feed.status === "loading" && <p className={styles.message}>loading…</p>}
       {feed.status === "error" && (
@@ -86,7 +86,10 @@ export default function Friends() {
             ) : (
               <>
                 friends are people who follow you back.{" "}
-                <Link href="/discover" className={styles.link}>search with @</Link> to find people
+                <button type="button" className={styles.link} onClick={onFindPeople}>
+                  search with @
+                </button>{" "}
+                to find people
               </>
             )}
           </p>
@@ -103,13 +106,7 @@ export default function Friends() {
               <li key={f.id} className={styles.card}>
                 <div className={styles.byline}>
                   <div className={styles.friend}>
-                    <span
-                      className={styles.avatar}
-                      style={{ background: placeholderGradient(f.author?.username ?? name) }}
-                      aria-hidden="true"
-                    >
-                      {name.charAt(0)}
-                    </span>
+                    <Avatar name={name} seed={f.author?.username ?? name} avatarUrl={f.author?.avatarUrl} />
                     {f.author ? (
                       <Link href={`/profile/${f.author.username}`} className={styles.reviewer}>
                         {name}
@@ -130,7 +127,7 @@ export default function Friends() {
                 </div>
                 {f.review && <p className={styles.reviewText}>{f.review}</p>}
 
-                <CommentsButton ratingId={f.id} about={`${name} on ${albumName}`} />
+                <RatingActions ratingId={f.id} about={`${name} on ${albumName}`} />
                 {hotTake && (
                   <Link
                     href={rateHref({

@@ -4,7 +4,7 @@ import Link from "next/link";
 import BottomNav from "../components/BottomNav";
 import PageTransition from "../components/PageTransition";
 import StarRating from "../components/StarRating";
-import { CommentsButton } from "../components/Comments";
+import RatingActions from "../components/RatingActions";
 import RatingsSummary from "../components/RatingsSummary";
 import TopFive from "../components/TopFive";
 import { placeholderGradient } from "../components/placeholderGradient";
@@ -76,7 +76,7 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
         </ProfileTop>
 
         {/* favorites first, so they're the first albums people see */}
-        <Favorites ratings={sorted} />
+        <Favorites ratings={sorted} username={username} />
 
         <TopFive ratings={ratings} title="your top 5s" ratingOf={ratingOf} />
 
@@ -122,7 +122,7 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
                       onChange={(stars) => changeRating(r, stars)}
                       label={`your rating for ${r.albumName}`}
                     />
-                    <CommentsButton ratingId={r.id} about={`you on ${r.albumName}`} />
+                    <RatingActions ratingId={r.id} about={`you on ${r.albumName}`} />
                   </div>
                 </li>
               ))}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import BottomNav from "../../components/BottomNav";
 import PageTransition from "../../components/PageTransition";
 import StarRating from "../../components/StarRating";
-import { CommentsButton } from "../../components/Comments";
+import RatingActions from "../../components/RatingActions";
 import RatingsSummary from "../../components/RatingsSummary";
 import TopFive from "../../components/TopFive";
 import FollowButton from "../../components/FollowButton";
@@ -89,7 +89,7 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
                     <p className={styles.albumArtist}>{r.artistName}</p>
                     {/* no onChange, so their stars can't be changed */}
                     <StarRating value={r.rating} />
-                    <CommentsButton ratingId={r.id} about={`${name} on ${r.albumName}`} />
+                    <RatingActions ratingId={r.id} about={`${name} on ${r.albumName}`} />
                   </div>
                 </li>
               ))}

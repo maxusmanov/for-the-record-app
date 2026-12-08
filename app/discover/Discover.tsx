@@ -9,6 +9,8 @@ import BottomNav from "../components/BottomNav";
 import PageTransition from "../components/PageTransition";
 import type { Album, Artist } from "@/lib/types";
 import AlbumSheet from "./AlbumSheet";
+import FollowingFeed from "./FollowingFeed";
+import NotificationBell from "../components/NotificationBell";
 import { useAlbumSearch } from "./useAlbumSearch";
 import { useUserSearch, type UserResult } from "./useUserSearch";
 import { placeholderGradient } from "../components/placeholderGradient";
@@ -23,6 +25,8 @@ type DiscoverProps = {
 };
 
 export default function Discover({ albums, artists }: DiscoverProps) {
+  // which tab is showing: your friends' ratings, or search + trending
+  const [tab, setTab] = useState<"following" | "discover">("discover");
   const [query, setQuery] = useState("");
   const searching = query.trim() !== "";
   // starting with @ searches people instead of albums ("@frank" finds the
@@ -40,53 +44,73 @@ export default function Discover({ albums, artists }: DiscoverProps) {
       <main className={styles.main}>
         <header className={styles.header}>
           <h1 className={styles.title}>for the record</h1>
-          <button type="button" className={styles.bell} aria-label="notifications" />
+          <NotificationBell />
         </header>
 
-        <nav className={styles.tabs} aria-label="feeds">
-          <Link href="/home" className={styles.tab}>following</Link>
-          <span className={`${styles.tab} ${styles.activeTab}`} aria-current="page">discover</span>
-        </nav>
+        <div className={styles.tabs} role="tablist" aria-label="feeds">
+          {(["following", "discover"] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={tab === name}
+              className={`${styles.tab} ${tab === name ? styles.activeTab : ""}`}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
 
-        <SearchBar value={query} onChange={setQuery} placeholder="search albums, or @ for people" />
-
-        {peopleMode ? (
-          <PeopleResults query={query} users={users} status={userStatus} />
-        ) : searching ? (
-          // typing: show Spotify results
-          <section className={styles.section} aria-live="polite">
-            {status === "loading" && results.length === 0 && (
-              <p className={styles.message}>searching…</p>
-            )}
-            {status === "error" && (
-              <div className={styles.empty} role="alert">
-                <p className={styles.emptyTitle}>could not load results</p>
-                <p className={styles.emptyHint}>check your connection and try again</p>
-              </div>
-            )}
-            {status === "done" && results.length === 0 && (
-              <div className={styles.empty} role="status">
-                <p className={styles.emptyTitle}>nothing matches “{query.trim()}”</p>
-                <p className={styles.emptyHint}>try another album or artist</p>
-              </div>
-            )}
-            {status !== "error" && results.length > 0 && (
-              <div className={styles.grid}>
-                {results.map((album) => (
-                  <AlbumCard key={album.id} album={album} onSelect={setSelected} />
-                ))}
-              </div>
-            )}
-          </section>
+        {tab === "following" ? (
+          <FollowingFeed
+            onFindPeople={() => {
+              setTab("discover");
+              setQuery("@");
+            }}
+          />
         ) : (
-          // not typing: show what's popular on Apple Music right now
           <>
-            <Suspense fallback={<RowLoading title="trending albums" />}>
-              <TrendingAlbums albums={albums} onSelect={setSelected} />
-            </Suspense>
-            <Suspense fallback={<RowLoading title="trending artists" />}>
-              <TrendingArtists artists={artists} />
-            </Suspense>
+            <SearchBar value={query} onChange={setQuery} placeholder="search albums, or @ for people" />
+            {peopleMode ? (
+              <PeopleResults query={query} users={users} status={userStatus} />
+            ) : searching ? (
+              // typing: show Spotify results
+              <section className={styles.section} aria-live="polite">
+                {status === "loading" && results.length === 0 && (
+                  <p className={styles.message}>searching…</p>
+                )}
+                {status === "error" && (
+                  <div className={styles.empty} role="alert">
+                    <p className={styles.emptyTitle}>could not load results</p>
+                    <p className={styles.emptyHint}>check your connection and try again</p>
+                  </div>
+                )}
+                {status === "done" && results.length === 0 && (
+                  <div className={styles.empty} role="status">
+                    <p className={styles.emptyTitle}>nothing matches “{query.trim()}”</p>
+                    <p className={styles.emptyHint}>try another album or artist</p>
+                  </div>
+                )}
+                {status !== "error" && results.length > 0 && (
+                  <div className={styles.grid}>
+                    {results.map((album) => (
+                      <AlbumCard key={album.id} album={album} onSelect={setSelected} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            ) : (
+              // not typing: show what's popular on Apple Music right now
+              <>
+                <Suspense fallback={<RowLoading title="trending albums" />}>
+                  <TrendingAlbums albums={albums} onSelect={setSelected} />
+                </Suspense>
+                <Suspense fallback={<RowLoading title="trending artists" />}>
+                  <TrendingArtists artists={artists} />
+                </Suspense>
+              </>
+            )}
           </>
         )}
       </main>

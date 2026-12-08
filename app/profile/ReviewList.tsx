@@ -1,5 +1,5 @@
 import StarRating from "../components/StarRating";
-import { CommentsButton } from "../components/Comments";
+import RatingActions from "../components/RatingActions";
 import type { Rating } from "@/lib/types";
 import styles from "./profile.module.css";
 
@@ -16,7 +16,7 @@ export default function ReviewList({ reviews, author }: { reviews: Rating[]; aut
           </div>
           <p className={styles.albumArtist}>{r.artistName}</p>
           <p className={styles.reviewText}>{r.review}</p>
-          <CommentsButton ratingId={r.id} about={`${author} on ${r.albumName}`} label="view comments" />
+          <RatingActions ratingId={r.id} about={`${author} on ${r.albumName}`} commentsLabel="view comments" />
         </li>
       ))}
     </ul>
