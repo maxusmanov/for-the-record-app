@@ -60,7 +60,6 @@ export default function FollowingFeed({ onFindPeople }: { onFindPeople: () => vo
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>friends</h2>
 
       {feed.status === "loading" && <p className={styles.message}>loading…</p>}
       {feed.status === "error" && (

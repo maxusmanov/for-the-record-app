@@ -85,16 +85,32 @@ export default function NotificationBell() {
             </p>
           )}
 
-          {state.status === "ready" && state.items.length > 0 && (
-            <ul className={styles.list}>
-              {state.items.map((n) => (
-                <Row key={n.id} item={n} onLeave={() => setOpen(false)} />
-              ))}
-            </ul>
+          {state.status === "ready" && (
+            <>
+              <Group title="new" items={state.items.filter((n) => n.unread)} onLeave={() => setOpen(false)} />
+              <Group title="earlier" items={state.items.filter((n) => !n.unread)} onLeave={() => setOpen(false)} />
+            </>
           )}
         </div>
       </Sheet>
     </>
+  );
+}
+
+// "new" (since you last opened the list) or "earlier", with a small title.
+// Left out when it has nothing in it.
+function Group({ title, items, onLeave }: { title: string; items: NotificationItem[]; onLeave: () => void }) {
+  if (items.length === 0) return null;
+  const isNew = title === "new";
+  return (
+    <section className={styles.group}>
+      <h3 className={styles.groupTitle}>{title}</h3>
+      <ul className={`${styles.list} ${isNew ? styles.listNew : ""}`}>
+        {items.map((n) => (
+          <Row key={n.id} item={n} onLeave={onLeave} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -111,7 +127,7 @@ function Row({ item, onLeave }: { item: NotificationItem; onLeave: () => void })
   );
 
   return (
-    <li className={styles.row}>
+    <li className={`${styles.row} ${item.unread ? styles.rowNew : ""}`}>
       <Avatar name={name} seed={item.actor?.username ?? name} avatarUrl={item.actor?.avatarUrl} size={36} />
       <div className={styles.text}>
         <p className={styles.line}>
@@ -126,7 +142,7 @@ function Row({ item, onLeave }: { item: NotificationItem; onLeave: () => void })
           <CommentsButton ratingId={item.rating.id} about={`you on ${album}`} label="reply" />
         )}
       </div>
-      {item.unread && <span className={styles.new} aria-label="new" />}
+      {item.unread && <span className={styles.new} aria-hidden="true" />}
     </li>
   );
 }

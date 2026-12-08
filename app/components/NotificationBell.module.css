@@ -55,10 +55,33 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group + .group {
+  margin-top: 8px;
+}
+
+.groupTitle {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
 .list {
   list-style: none;
   display: flex;
   flex-direction: column;
+}
+
+/* new ones are separate pink-tinted cards instead of lines */
+.listNew {
+  gap: 8px;
 }
 
 .row {
@@ -71,6 +94,28 @@
 
 .row:last-child {
   border-bottom: none;
+}
+
+.rowNew {
+  padding: 12px;
+  border: 1px solid rgba(240, 124, 192, 0.35);
+  border-radius: 16px;
+  background: rgba(240, 124, 192, 0.1);
+}
+
+.rowNew:last-child {
+  border-bottom: 1px solid rgba(240, 124, 192, 0.35);
+}
+
+/* older ones step back a little */
+.row:not(.rowNew) .line,
+.row:not(.rowNew) .quote {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.row:not(.rowNew) .name,
+.row:not(.rowNew) .album {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .text {
