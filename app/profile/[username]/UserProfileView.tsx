@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import BottomNav from "../../components/BottomNav";
 import PageTransition from "../../components/PageTransition";
 import StarRating from "../../components/StarRating";
@@ -12,9 +13,10 @@ import FollowButton from "../../components/FollowButton";
 import { placeholderGradient } from "../../components/placeholderGradient";
 import { compareRanked } from "@/lib/ranking";
 import { useRatings } from "@/lib/useRatings";
-import type { FollowStats } from "@/lib/follows";
+import type { FollowDirection, FollowProfile, FollowStats } from "@/lib/follows";
 import type { Rating } from "@/lib/types";
 import ProfileTop from "../ProfileTop";
+import FollowListSheet from "../FollowListSheet";
 import ReviewList from "../ReviewList";
 import styles from "../profile.module.css";
 
@@ -25,13 +27,17 @@ type UserProfileViewProps = {
   bio: string | null;
   ratings: Rating[];
   follows: FollowStats;
+  followers: FollowProfile[] | null;
+  following: FollowProfile[] | null;
 };
 
 // Someone else's profile: the same layout as yours, but nothing can be
-// edited here. The only thing you can do is follow them (and comment).
-export default function UserProfileView({ name, username, avatarUrl, bio, ratings, follows }: UserProfileViewProps) {
+// edited here.
+export default function UserProfileView({ name, username, avatarUrl, bio, ratings, follows, followers, following }: UserProfileViewProps) {
   // goes up and down when you follow or unfollow
-  const [followers, setFollowers] = useState(follows.followers);
+  const [followerCount, setFollowerCount] = useState(follows.followers);
+  const [direction, setDirection] = useState<FollowDirection | null>(null);
+  const router = useRouter();
   // your own stars, to show "you rated it" when you open one of their albums
   const { ratingOf } = useRatings();
 
@@ -41,8 +47,8 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
 
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "followers", value: followers },
-    { label: "following", value: follows.following },
+    { label: "followers", value: followerCount, onClick: () => setDirection("followers") },
+    { label: "following", value: follows.following, onClick: () => setDirection("following") },
   ];
 
   return (
@@ -59,9 +65,18 @@ export default function UserProfileView({ name, username, avatarUrl, bio, rating
             isFollowing={follows.isFollowing}
             followsYou={follows.followsYou}
             available={follows.available}
-            onChange={setFollowers}
+            onChange={(count) => {
+              setFollowerCount(count);
+              router.refresh();
+            }}
           />
         </ProfileTop>
+
+        <FollowListSheet
+          direction={direction}
+          people={direction === "followers" ? followers : following}
+          onClose={() => setDirection(null)}
+        />
 
         <TopFive ratings={ratings} title="their top 5s" ratingOf={ratingOf} />
 

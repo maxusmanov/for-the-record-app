@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAll } from "./api/fetchAll";
 import { isMissingTable } from "./api/missing";
 
 export type FollowStats = {
@@ -45,4 +46,36 @@ export async function followStats(
     followsYou: (theirs.count ?? 0) > 0,
     available: true,
   };
+}
+
+export type FollowDirection = "followers" | "following";
+
+export type FollowProfile = {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+};
+
+export async function followProfiles(
+  supabase: SupabaseClient,
+  profileId: string,
+  direction: FollowDirection,
+): Promise<FollowProfile[] | null> {
+  const [ownColumn, otherColumn] = direction === "followers"
+    ? ["following_id", "follower_id"]
+    : ["follower_id", "following_id"];
+  const { data, error } = await fetchAll<{ profile: FollowProfile | null }>((from, to) =>
+    supabase
+      .from("follows")
+      .select(`profile:profiles!follows_${otherColumn}_fkey(id, username, display_name, avatar_url)`)
+      .eq(ownColumn, profileId)
+      .order("created_at", { ascending: false })
+      .order(otherColumn)
+      .range(from, to)
+      .returns<{ profile: FollowProfile | null }[]>(),
+  );
+
+  if (isMissingTable(error)) return [];
+  return data?.flatMap(({ profile }) => profile ? [profile] : []) ?? null;
 }

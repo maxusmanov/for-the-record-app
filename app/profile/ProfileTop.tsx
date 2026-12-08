@@ -6,7 +6,7 @@ type ProfileTopProps = {
   name: string;
   username: string | null;
   avatarUrl: string | null;
-  stats: { label: string; value: number | string }[];
+  stats: { label: string; value: number | string; onClick?: () => void }[];
   // replaces the picture, e.g. with one you can tap to change (your profile)
   avatar?: ReactNode;
   // extra things under the name, like the follow button
@@ -33,7 +33,19 @@ export default function ProfileTop({ name, username, avatarUrl, stats, avatar, c
         {stats.map((stat) => (
           <div key={stat.label} className={styles.stat}>
             <dt className={styles.statLabel}>{stat.label}</dt>
-            <dd className={styles.statValue}>{stat.value}</dd>
+            <dd className={styles.statValue}>
+              {stat.onClick ? (
+                <button
+                  type="button"
+                  className={styles.statButton}
+                  aria-label={`${stat.value} ${stat.label}`}
+                  aria-haspopup="dialog"
+                  onClick={stat.onClick}
+                >
+                  {stat.value}
+                </button>
+              ) : stat.value}
+            </dd>
           </div>
         ))}
       </dl>

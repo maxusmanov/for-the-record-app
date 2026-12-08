@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import BottomNav from "../components/BottomNav";
 import PageTransition from "../components/PageTransition";
@@ -16,6 +17,8 @@ import AvatarEditor from "./AvatarEditor";
 import BioEditor from "./BioEditor";
 import Favorites from "./Favorites";
 import ProfileTop from "./ProfileTop";
+import FollowListSheet from "./FollowListSheet";
+import type { FollowDirection, FollowProfile } from "@/lib/follows";
 import ReviewList from "./ReviewList";
 import styles from "./profile.module.css";
 
@@ -24,13 +27,14 @@ type ProfileViewProps = {
   username: string | null;
   avatarUrl: string | null;
   bio: string | null;
-  // from the follows table (0 until it exists)
-  followers: number;
-  following: number;
+  followers: FollowProfile[] | null;
+  following: FollowProfile[] | null;
 };
 
 // Your own profile: the only one where ratings can be changed.
 export default function ProfileView({ name, username, avatarUrl, bio, followers, following }: ProfileViewProps) {
+  const [direction, setDirection] = useState<FollowDirection | null>(null);
+  const people = direction === "followers" ? followers : following;
   const { ratings, status, rate, saveFailed, ratingOf } = useRatings();
 
   // best first: most stars, then the user's own ranking (see lib/ranking.ts)
@@ -41,8 +45,8 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
 
   const stats = [
     { label: "albums rated", value: ratings.length },
-    { label: "followers", value: followers },
-    { label: "following", value: following },
+    { label: "followers", value: followers?.length ?? "–", onClick: () => setDirection("followers") },
+    { label: "following", value: following?.length ?? "–", onClick: () => setDirection("following") },
   ];
 
   function changeRating(r: Rating, stars: number) {
@@ -74,6 +78,8 @@ export default function ProfileView({ name, username, avatarUrl, bio, followers,
         >
           <BioEditor initialBio={bio} />
         </ProfileTop>
+
+        <FollowListSheet direction={direction} people={people} onClose={() => setDirection(null)} />
 
         {/* favorites first, so they're the first albums people see */}
         <Favorites ratings={sorted} username={username} />
