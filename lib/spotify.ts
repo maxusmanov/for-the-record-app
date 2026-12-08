@@ -57,6 +57,8 @@ export async function findArtist(name: string) {
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
+    // only for a photo, so don't hold up the trending row for a slow answer
+    signal: AbortSignal.timeout(4000),
   });
 
   if (!res.ok) throw new Error("SPOTIFY_ARTIST_SEARCH_FAILED");
